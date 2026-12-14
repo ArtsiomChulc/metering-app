@@ -95,7 +95,12 @@ export const LoginForm = observer(() => {
               color="primary"
               fontSize="large"
             />
-            <Typography variant="h5" fontWeight={600}>
+            <Typography
+              variant="h5"
+              sx={{
+                fontWeight: 600,
+              }}
+            >
               Учет показаний
             </Typography>
           </Box>
