@@ -1,0 +1,44 @@
+*, body {
+  box-sizing: border-box;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px white inset !important;
+  -webkit-text-fill-color: #000 !important;
+  -webkit-text-size-adjust: 100% !important;
+  -webkit-font-smoothing: antialiased !important;
+  caret-color: #000 !important;
+  transition: background-color 5000s ease-in-out 0s;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: inherit !important;
+  outline: none !important;
+}
+
+input[type="month"] {
+  height: 40px;
+  border: 1px solid #c5bfbf !important;
+  padding: 5px 10px;
+  border-radius: 3px;
+  background: transparent;
+  color: #000;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+input[type="month"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(0.9);
+  opacity: 1;
+  width: 24px;
+  height: 24px;
+}

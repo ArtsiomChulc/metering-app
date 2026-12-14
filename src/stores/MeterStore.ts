@@ -1,0 +1,313 @@
+import { makeAutoObservable, runInAction } from "mobx";
+import { supabase } from "../lib/supabase";
+import type {
+  LocationItem,
+  Meter,
+  MeterType,
+  OrgMember,
+  ReplaceMeterPayload,
+} from "../types/meters";
+
+export class MeterStore {
+  locations: LocationItem[] = [];
+  members: OrgMember[] = [];
+  currentOrgId: string | null = null;
+  selectedMonth: string =
+    new Date().toISOString().slice(0, 7) + "-01"; // 'YYYY-MM-01'
+  isLoading = false;
+  error: string | null = null;
+
+  constructor() {
+    makeAutoObservable(this);
+  }
+
+  async fetchMembers() {
+    const { data, error } = await supabase
+      .from("organization_members")
+      .select("*")
+      .order("created_at", { ascending: true });
+
+    runInAction(() => {
+      if (!error && data && data.length > 0) {
+        this.members = data as OrgMember[];
+        this.currentOrgId = data[0].organization_id;
+      }
+    });
+  }
+
+  async inviteEmployee(email: string) {
+    if (!this.currentOrgId) await this.fetchMembers();
+    if (!this.currentOrgId)
+      throw new Error("Организация не найдена");
+
+    const { error } = await supabase
+      .from("organization_members")
+      .insert({
+        organization_id: this.currentOrgId,
+        invited_email: email.trim().toLowerCase(),
+        role: "member",
+      });
+
+    if (error) throw error;
+    await this.fetchMembers();
+  }
+
+  async removeMember(memberId: string) {
+    const { error } = await supabase
+      .from("organization_members")
+      .delete()
+      .eq("id", memberId);
+
+    if (error) throw error;
+    await this.fetchMembers();
+  }
+
+  // Вычисляем предыдущий месяц в формате 'YYYY-MM-01' без сдвига часовых поясов
+  get previousMonth(): string {
+    const [year, month] = this.selectedMonth
+      .split("-")
+      .map(Number);
+    const prevDate = new Date(Date.UTC(year, month - 2, 1));
+    return prevDate.toISOString().slice(0, 10);
+  }
+
+  setMonth(yearMonth: string) {
+    // Принимает '2026-12' из <input type="month">
+    this.selectedMonth = `${yearMonth}-01`;
+    this.fetchLocations();
+  }
+
+  // Загрузка всех ТО, счетчиков и показаний за текущий + предыдущий месяц
+  async fetchLocations() {
+    this.isLoading = true;
+    this.error = null;
+
+    const { data, error } = await supabase
+      .from("locations")
+      .select(
+        `
+        id,
+        name,
+        address,
+        meters (
+          id,
+          location_id,
+          type,
+          serial_number,
+          name,
+          installed_month,
+          removed_month,
+          is_active,
+          readings (
+            id,
+            meter_id,
+            period_month,
+            previous_value,
+            current_value,
+            consumption,
+            is_final,
+            note
+          )
+        )
+      `,
+      )
+      .in("meters.readings.period_month", [
+        this.selectedMonth,
+        this.previousMonth,
+      ])
+      .order("name", { ascending: true });
+
+    runInAction(() => {
+      if (error) {
+        this.error = error.message;
+      } else if (data) {
+        this.locations = data as LocationItem[];
+      }
+      this.isLoading = false;
+    });
+  }
+
+  // Проверка видимости счетчика в выбранном месяце (учитывает замену/поверку)
+  isMeterVisibleInSelectedMonth(meter: Meter): boolean {
+    const installed =
+      meter.installed_month <= this.selectedMonth;
+    const notRemovedBefore =
+      !meter.removed_month ||
+      meter.removed_month >= this.selectedMonth;
+    return installed && notRemovedBefore;
+  }
+
+  // Получить стартовое "предыдущее" показание для прибора
+  getInitialPreviousValue(meter: Meter): number {
+    const currentReading = meter.readings.find(
+      (r) => r.period_month === this.selectedMonth,
+    );
+    if (currentReading)
+      return Number(currentReading.previous_value);
+
+    const prevMonthReading = meter.readings.find(
+      (r) => r.period_month === this.previousMonth,
+    );
+    return prevMonthReading
+      ? Number(prevMonthReading.current_value)
+      : 0;
+  }
+
+  // Суммарный расход по конкретному типу ресурса на объекте (складывает старый + новый при замене)
+  getLocationTotalConsumption(
+    location: LocationItem,
+    type: MeterType,
+  ): number {
+    return location.meters
+      .filter(
+        (m) =>
+          m.type === type &&
+          this.isMeterVisibleInSelectedMonth(m),
+      )
+      .reduce((sum, meter) => {
+        const reading = meter.readings.find(
+          (r) => r.period_month === this.selectedMonth,
+        );
+        return (
+          sum + (reading ? Number(reading.consumption) : 0)
+        );
+      }, 0);
+  }
+
+  // Сохранение или обновление показаний за выбранный месяц
+  async saveReading(
+    meterId: string,
+    previousValue: number,
+    currentValue: number,
+  ) {
+    const { error } = await supabase
+      .from("readings")
+      .upsert(
+        {
+          meter_id: meterId,
+          period_month: this.selectedMonth,
+          previous_value: previousValue,
+          current_value: currentValue,
+        },
+        { onConflict: "meter_id,period_month" },
+      );
+
+    if (error) throw error;
+    await this.fetchLocations();
+  }
+
+  // Создание нового торгового объекта
+  async addLocation(name: string, address: string) {
+    const { error } = await supabase
+      .from("locations")
+      .insert({
+        name: name.trim(),
+        address: address.trim(),
+      });
+
+    if (error) throw error;
+    await this.fetchLocations();
+  }
+
+  // Добавление нового счетчика к существующему ТО
+  async addMeter(params: {
+    locationId: string;
+    type: MeterType;
+    serialNumber: string;
+    name?: string;
+    initialValue: number;
+  }) {
+    const { data: meter, error: meterErr } = await supabase
+      .from("meters")
+      .insert({
+        location_id: params.locationId,
+        type: params.type,
+        serial_number: params.serialNumber.trim(),
+        name: params.name?.trim() || null,
+        installed_month: this.selectedMonth,
+      })
+      .select()
+      .single();
+
+    if (meterErr) throw meterErr;
+
+    // Если задано начальное показание > 0, создаем нулевую стартовую запись за прошлый месяц,
+    // чтобы оно автоматически подтянулось как "предыдущее" в текущем
+    if (params.initialValue > 0) {
+      await supabase.from("readings").insert({
+        meter_id: meter.id,
+        period_month: this.previousMonth,
+        previous_value: params.initialValue,
+        current_value: params.initialValue,
+        note: "Начальные показания при вводе",
+      });
+    }
+
+    await this.fetchLocations();
+  }
+
+  // Замена или снятие на поверку (закрывает старый + создает новый в текущем месяце)
+  async replaceMeter(payload: ReplaceMeterPayload) {
+    const {
+      oldMeter,
+      oldPrevValue,
+      oldFinalValue,
+      reason,
+      newSerialNumber,
+      newInitialValue,
+      newCurrentValue,
+    } = payload;
+
+    // 1. Финальное показание старого прибора
+    const { error: readErr } = await supabase
+      .from("readings")
+      .upsert(
+        {
+          meter_id: oldMeter.id,
+          period_month: this.selectedMonth,
+          previous_value: oldPrevValue,
+          current_value: oldFinalValue,
+          is_final: true,
+          note: `Снят (${reason})`,
+        },
+        { onConflict: "meter_id,period_month" },
+      );
+    if (readErr) throw readErr;
+
+    // 2. Закрываем старый прибор текущим месяцем
+    const { error: updErr } = await supabase
+      .from("meters")
+      .update({ removed_month: this.selectedMonth })
+      .eq("id", oldMeter.id);
+    if (updErr) throw updErr;
+
+    // 3. Создаем новый прибор с текущим месяцем установки
+    const { data: createdMeter, error: insErr } =
+      await supabase
+        .from("meters")
+        .insert({
+          location_id: oldMeter.location_id,
+          type: oldMeter.type,
+          serial_number: newSerialNumber.trim(),
+          name: oldMeter.name,
+          installed_month: this.selectedMonth,
+        })
+        .select()
+        .single();
+    if (insErr) throw insErr;
+
+    // 4. Записываем стартовые показания нового прибора
+    const { error: newReadErr } = await supabase
+      .from("readings")
+      .insert({
+        meter_id: createdMeter.id,
+        period_month: this.selectedMonth,
+        previous_value: newInitialValue,
+        current_value: newCurrentValue ?? newInitialValue,
+        note: `Установлен взамен №${oldMeter.serial_number}`,
+      });
+    if (newReadErr) throw newReadErr;
+
+    await this.fetchLocations();
+  }
+}
