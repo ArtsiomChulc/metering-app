@@ -106,7 +106,9 @@ export class MeterStore {
             current_value,
             consumption,
             is_final,
-            note
+            note,
+            updated_by_email,
+            updated_at
           )
         )
       `,

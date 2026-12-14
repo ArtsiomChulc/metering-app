@@ -16,6 +16,7 @@ import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import BoltIcon from "@mui/icons-material/Bolt";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import WhatshotIcon from "@mui/icons-material/Whatshot";
+import PersonIcon from "@mui/icons-material/Person";
 import type { Meter, MeterType } from "../../types/meters";
 import { useStores } from "../../stores/RootStore";
 
@@ -39,6 +40,17 @@ const METER_META: Record<
     icon: <WhatshotIcon fontSize="small" color="error" />,
   },
 };
+
+function formatAuditDate(isoString: string | null): string {
+  if (!isoString) return "";
+  return new Intl.DateTimeFormat("ru-BY", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(isoString));
+}
 
 interface MeterRowProps {
   meter: Meter;
@@ -191,6 +203,41 @@ export const MeterRow = observer(
             {consumption}{" "}
             {consumption !== "—" ? meta.unit : ""}
           </Typography>
+
+          {currentReading?.updated_by_email && (
+            <Tooltip
+              title={`Внесено: ${currentReading.updated_by_email} (${formatAuditDate(
+                currentReading.updated_at,
+              )})`}
+            >
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.4,
+                  mt: 0.3,
+                  color: "text.secondary",
+                }}
+              >
+                <PersonIcon sx={{ fontSize: 13 }} />
+                <Typography
+                  variant="caption"
+                  noWrap
+                  sx={{ maxWidth: 160 }}
+                >
+                  {
+                    currentReading.updated_by_email.split(
+                      "@",
+                    )[0]
+                  }{" "}
+                  •{" "}
+                  {formatAuditDate(
+                    currentReading.updated_at,
+                  )}
+                </Typography>
+              </Box>
+            </Tooltip>
+          )}
         </TableCell>
 
         <TableCell align="right">

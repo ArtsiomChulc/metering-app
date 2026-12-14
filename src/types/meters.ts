@@ -47,3 +47,16 @@ export interface OrgMember {
   invited_email: string;
   role: "owner" | "member";
 }
+
+export interface Reading {
+  id: string;
+  meter_id: string;
+  period_month: string;
+  previous_value: number;
+  current_value: number;
+  consumption: number;
+  is_final: boolean;
+  note: string | null;
+  updated_by_email: string | null;
+  updated_at: string | null;
+}
