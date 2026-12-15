@@ -10,6 +10,7 @@ import type {
 
 export class MeterStore {
   locations: LocationItem[] = [];
+  searchQuery = "";
   members: OrgMember[] = [];
   currentOrgId: string | null = null;
   selectedMonth: string =
@@ -75,6 +76,10 @@ export class MeterStore {
     // Принимает '2026-12' из <input type="month">
     this.selectedMonth = `${yearMonth}-01`;
     this.fetchLocations();
+  }
+
+  setSearchQuery(query: string) {
+    this.searchQuery = query;
   }
 
   // Загрузка всех ТО, счетчиков и показаний за текущий + предыдущий месяц
@@ -354,6 +359,24 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchLocations();
+  }
+
+  get filteredLocations(): LocationItem[] {
+    const q = this.searchQuery.trim().toLowerCase();
+    if (!q) return this.locations;
+
+    return this.locations.filter((loc) => {
+      const matchName = loc.name.toLowerCase().includes(q);
+      const matchAddress = loc.address
+        .toLowerCase()
+        .includes(q);
+      const matchMeter = loc.meters.some(
+        (m) =>
+          m.serial_number.toLowerCase().includes(q) ||
+          (m.name && m.name.toLowerCase().includes(q)),
+      );
+      return matchName || matchAddress || matchMeter;
+    });
   }
 
   // Замена или снятие на поверку (закрывает старый + создает новый в текущем месяце)

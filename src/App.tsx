@@ -72,14 +72,21 @@ export const App = observer(() => {
         ) : meterStore.locations.length === 0 ? (
           <Typography
             color="text.secondary"
-            align="center"
-            sx={{ py: 6 }}
+            sx={{ py: 6, alignItems: "center" }}
           >
             Торговые объекты не найдены. Нажмите «Добавить
             ТО», чтобы создать первый.
           </Typography>
+        ) : meterStore.filteredLocations.length === 0 ? (
+          <Typography
+            color="text.secondary"
+            sx={{ py: 6, alignItems: "center" }}
+          >
+            По запросу «{meterStore.searchQuery}» ничего не
+            найдено.
+          </Typography>
         ) : (
-          meterStore.locations.map((loc) => (
+          meterStore.filteredLocations.map((loc) => (
             <LocationCard key={loc.id} location={loc} />
           ))
         )}

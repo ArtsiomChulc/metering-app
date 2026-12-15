@@ -1,15 +1,21 @@
+// src/components/Header/Header.tsx
 import { observer } from "mobx-react-lite";
 import {
   AppBar,
-  Box,
-  Button,
-  Container,
   Toolbar,
   Typography,
+  Button,
+  TextField,
+  Box,
+  Container,
+  InputAdornment,
+  IconButton,
 } from "@mui/material";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import GroupIcon from "@mui/icons-material/Group";
 import LogoutIcon from "@mui/icons-material/Logout";
+import SearchIcon from "@mui/icons-material/Search";
+import ClearIcon from "@mui/icons-material/Clear";
 import { useStores } from "../../stores/RootStore";
 
 interface HeaderProps {
@@ -60,18 +66,51 @@ export const Header = observer(
                 },
               }}
             >
-              <label htmlFor={"month-input"}>
-                Отчетный месяц
-              </label>
-              <input
-                name={"month-input"}
-                id={"month-input"}
+              <TextField
+                placeholder="Поиск по ТО, адресу или № счетчика..."
+                size="small"
+                value={meterStore.searchQuery}
+                onChange={(e) =>
+                  meterStore.setSearchQuery(e.target.value)
+                }
+                sx={{ minWidth: { xs: "100%", sm: 260 } }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon
+                          fontSize="small"
+                          color="action"
+                        />
+                      </InputAdornment>
+                    ),
+                    endAdornment: meterStore.searchQuery ? (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          onClick={() =>
+                            meterStore.setSearchQuery("")
+                          }
+                        >
+                          <ClearIcon fontSize="small" />
+                        </IconButton>
+                      </InputAdornment>
+                    ) : null,
+                  },
+                }}
+              />
+
+              <TextField
+                label="Отчетный месяц"
                 type="month"
+                size="small"
                 value={meterStore.selectedMonth.slice(0, 7)}
                 onChange={(e) =>
                   meterStore.setMonth(e.target.value)
                 }
+                slotProps={{ inputLabel: { shrink: true } }}
               />
+
               <Button
                 variant="contained"
                 startIcon={<AddBusinessIcon />}
