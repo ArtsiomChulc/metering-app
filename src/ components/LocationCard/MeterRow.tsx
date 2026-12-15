@@ -89,9 +89,10 @@ export const MeterRow = observer(
       currVal !== "" &&
       !isNaN(numericCurr) &&
       numericCurr >= numericPrev;
+    const mult = meter.multiplier || 1;
     const consumption =
       currVal !== "" && !isNaN(numericCurr)
-        ? (numericCurr - numericPrev).toFixed(3)
+        ? ((numericCurr - numericPrev) * mult).toFixed(3)
         : "—";
 
     const handleSave = async () => {
@@ -153,6 +154,26 @@ export const MeterRow = observer(
             >
               {meter.name}
             </Typography>
+          )}
+          {meter.multiplier >= 1 && (
+            <Chip
+              label={`КТ ×${meter.multiplier}`}
+              size="small"
+              color="info"
+              variant="outlined"
+              onClick={() => {
+                const next = prompt(
+                  "Введите новый коэффициент трансформации:",
+                  String(meter.multiplier),
+                );
+                if (next && Number(next) > 0) {
+                  meterStore.updateMeterMultiplier(
+                    meter.id,
+                    Number(next),
+                  );
+                }
+              }}
+            />
           )}
         </TableCell>
 

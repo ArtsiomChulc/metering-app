@@ -1,20 +1,10 @@
 export type MeterType = "electricity" | "water" | "heat";
 
-export interface Reading {
-  id: string;
-  meter_id: string;
-  period_month: string; // 'YYYY-MM-01'
-  previous_value: number;
-  current_value: number;
-  consumption: number;
-  is_final: boolean;
-  note: string | null;
-}
-
 export interface Meter {
   id: string;
   location_id: string;
   type: MeterType;
+  multiplier: number;
   serial_number: string;
   name: string | null;
   installed_month: string; // 'YYYY-MM-01'
@@ -54,6 +44,7 @@ export interface Reading {
   period_month: string;
   previous_value: number;
   current_value: number;
+  multiplier: number;
   consumption: number;
   is_final: boolean;
   note: string | null;

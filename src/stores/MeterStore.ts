@@ -95,6 +95,7 @@ export class MeterStore {
           type,
           serial_number,
           name,
+          multiplier,
           installed_month,
           removed_month,
           is_active,
@@ -104,6 +105,7 @@ export class MeterStore {
             period_month,
             previous_value,
             current_value,
+            multiplier,
             consumption,
             is_final,
             note,
@@ -217,8 +219,14 @@ export class MeterStore {
     type: MeterType;
     serialNumber: string;
     name?: string;
+    multiplier?: number;
     initialValue: number;
   }) {
+    const mult =
+      params.type === "electricity"
+        ? params.multiplier || 1
+        : 1;
+
     const { data: meter, error: meterErr } = await supabase
       .from("meters")
       .insert({
@@ -226,6 +234,7 @@ export class MeterStore {
         type: params.type,
         serial_number: params.serialNumber.trim(),
         name: params.name?.trim() || null,
+        multiplier: mult,
         installed_month: this.selectedMonth,
       })
       .select()
@@ -233,8 +242,6 @@ export class MeterStore {
 
     if (meterErr) throw meterErr;
 
-    // Если задано начальное показание > 0, создаем нулевую стартовую запись за прошлый месяц,
-    // чтобы оно автоматически подтянулось как "предыдущее" в текущем
     if (params.initialValue > 0) {
       await supabase.from("readings").insert({
         meter_id: meter.id,
@@ -243,6 +250,36 @@ export class MeterStore {
         current_value: params.initialValue,
         note: "Начальные показания при вводе",
       });
+    }
+
+    await this.fetchLocations();
+  }
+
+  async updateMeterMultiplier(
+    meterId: string,
+    multiplier: number,
+  ) {
+    const { error } = await supabase
+      .from("meters")
+      .update({ multiplier })
+      .eq("id", meterId);
+
+    if (error) throw error;
+
+    // Если за выбранный месяц уже есть запись показаний — триггер пересчитает её при обновлении
+    const loc = this.locations.find((l) =>
+      l.meters.some((m) => m.id === meterId),
+    );
+    const meter = loc?.meters.find((m) => m.id === meterId);
+    const currentReading = meter?.readings.find(
+      (r) => r.period_month === this.selectedMonth,
+    );
+
+    if (currentReading) {
+      await supabase
+        .from("readings")
+        .update({ multiplier })
+        .eq("id", currentReading.id);
     }
 
     await this.fetchLocations();
@@ -271,6 +308,7 @@ export class MeterStore {
           current_value: oldFinalValue,
           is_final: true,
           note: `Снят (${reason})`,
+          multiplier: oldMeter.multiplier,
         },
         { onConflict: "meter_id,period_month" },
       );

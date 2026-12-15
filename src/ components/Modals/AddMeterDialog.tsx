@@ -31,6 +31,7 @@ export const AddMeterDialog = ({
   const [name, setName] = useState("");
   const [initialValue, setInitialValue] = useState("0");
   const [submitting, setSubmitting] = useState(false);
+  const [multiplier, setMultiplier] = useState("1");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +43,7 @@ export const AddMeterDialog = ({
         serialNumber,
         name,
         initialValue: Number(initialValue),
+        multiplier: Number(multiplier) || 1,
       });
       setSerialNumber("");
       setName("");
@@ -99,6 +101,22 @@ export const AddMeterDialog = ({
               setSerialNumber(e.target.value)
             }
           />
+
+          {type === "electricity" && (
+            <TextField
+              label="Коэффициент трансформации (КТ)"
+              type="number"
+              fullWidth
+              value={multiplier}
+              onChange={(e) =>
+                setMultiplier(e.target.value)
+              }
+              helperText="Укажите 1 для прямого включения (например, 30 для ТТ 150/5)"
+              slotProps={{
+                htmlInput: { step: "1", min: "1" },
+              }}
+            />
+          )}
 
           <TextField
             label="Примечание / точка учета (необязательно)"
