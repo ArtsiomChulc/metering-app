@@ -1,23 +1,17 @@
-import { type ReactElement, useState } from "react";
 import { observer } from "mobx-react-lite";
+import { type ReactElement } from "react";
 import {
   TableRow,
   TableCell,
   TextField,
-  Button,
   Chip,
   Box,
   Typography,
   IconButton,
   Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
 } from "@mui/material";
-import EditIcon from "@mui/icons-material/Edit";
-import SaveIcon from "@mui/icons-material/Save";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import EditIcon from "@mui/icons-material/Edit";
 import BoltIcon from "@mui/icons-material/Bolt";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import WhatshotIcon from "@mui/icons-material/Whatshot";
@@ -57,8 +51,19 @@ function formatAuditDate(isoString: string | null): string {
   }).format(new Date(isoString));
 }
 
+export interface DraftReading {
+  prevVal: string;
+  currVal: string;
+}
+
 interface MeterRowProps {
   meter: Meter;
+  draft: DraftReading;
+  onDraftChange: (
+    meterId: string,
+    field: "prevVal" | "currVal",
+    value: string,
+  ) => void;
   onReplaceClick: (
     meter: Meter,
     defaultPrev: number,
@@ -69,73 +74,28 @@ interface MeterRowProps {
 export const MeterRow = observer(
   ({
     meter,
+    draft,
+    onDraftChange,
     onReplaceClick,
     onEditClick,
   }: MeterRowProps) => {
     const { meterStore } = useStores();
     const currentMonth = meterStore.selectedMonth;
-
     const currentReading = meter.readings.find(
       (r) => r.period_month === currentMonth,
     );
-    const initialPrev =
-      meterStore.getInitialPreviousValue(meter);
-
-    const [prevVal, setPrevVal] = useState<string>(
-      String(initialPrev),
-    );
-    const [currVal, setCurrVal] = useState<string>(
-      currentReading
-        ? String(currentReading.current_value)
-        : "",
-    );
-    const [saving, setSaving] = useState(false);
-    const [openDialog, setOpenDialog] = useState(false);
-    const [valueKT, setValueKT] = useState(
-      String(meter.multiplier),
-    );
-
-    const handleOpen = () => {
-      setValueKT(String(meter.multiplier));
-      setOpenDialog(true);
-    };
 
     const meta = METER_META[meter.type];
-    const numericPrev = Number(prevVal);
-    const numericCurr = Number(currVal);
-
-    const isValid =
-      currVal !== "" &&
-      !isNaN(numericCurr) &&
-      numericCurr >= numericPrev;
+    const numericPrev = Number(draft.prevVal);
+    const numericCurr = Number(draft.currVal);
     const mult = meter.multiplier || 1;
+
+    const hasError =
+      draft.currVal !== "" && numericCurr < numericPrev;
     const consumption =
-      currVal !== "" && !isNaN(numericCurr)
-        ? ((numericCurr - numericPrev) * mult).toFixed(3)
+      draft.currVal !== "" && !isNaN(numericCurr)
+        ? ((numericCurr - numericPrev) * mult).toFixed(1)
         : "—";
-
-    const handleSaveKT = (e: React.FormEvent) => {
-      e.preventDefault();
-      const num = Number(valueKT);
-      if (num > 0) {
-        meterStore.updateMeterMultiplier(meter.id, num);
-        setOpenDialog(false);
-      }
-    };
-
-    const handleSave = async () => {
-      if (!isValid) return;
-      setSaving(true);
-      try {
-        await meterStore.saveReading(
-          meter.id,
-          numericPrev,
-          numericCurr,
-        );
-      } finally {
-        setSaving(false);
-      }
-    };
 
     return (
       <TableRow hover>
@@ -151,12 +111,19 @@ export const MeterRow = observer(
             {meta.icon}
             <Typography
               variant="body2"
-              sx={{
-                fontWeight: 600,
-              }}
+              sx={{ fontWeight: 600 }}
             >
               {meta.title}
             </Typography>
+
+            {meter.multiplier > 1 && (
+              <Chip
+                label={`КТ ×${meter.multiplier}`}
+                size="small"
+                color="info"
+                variant="outlined"
+              />
+            )}
 
             {meter.removed_month === currentMonth && (
               <Chip
@@ -176,68 +143,13 @@ export const MeterRow = observer(
           {meter.name && (
             <Typography
               variant="caption"
+              color="text.secondary"
               sx={{
                 display: "block",
               }}
             >
               {meter.name}
             </Typography>
-          )}
-          {meter.multiplier >= 1 && (
-            <>
-              <Chip
-                label={`КТ ×${meter.multiplier}`}
-                size="small"
-                color="info"
-                variant="outlined"
-                onClick={handleOpen}
-              />
-
-              <Dialog
-                open={openDialog}
-                onClose={() => setOpenDialog(false)}
-                maxWidth="xs"
-                fullWidth
-              >
-                <form onSubmit={handleSaveKT}>
-                  <DialogTitle>
-                    Коэффициент трансформации
-                  </DialogTitle>
-                  <DialogContent>
-                    <TextField
-                      autoFocus
-                      margin="dense"
-                      label="Новый коэффициент"
-                      type="number"
-                      fullWidth
-                      value={valueKT}
-                      onChange={(e) =>
-                        setValueKT(e.target.value)
-                      }
-                      slotProps={{
-                        htmlInput: { min: 1, step: "any" },
-                      }}
-                    />
-                  </DialogContent>
-                  <DialogActions>
-                    <Button
-                      onClick={() => setOpenDialog(false)}
-                    >
-                      Отмена
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="contained"
-                      disabled={
-                        !valueKT || Number(valueKT) <= 0
-                      }
-                    >
-                      Сохранить
-                    </Button>
-                  </DialogActions>
-                </form>
-              </Dialog>
-            </>
           )}
         </TableCell>
 
@@ -251,8 +163,14 @@ export const MeterRow = observer(
           <TextField
             type="number"
             size="small"
-            value={prevVal}
-            onChange={(e) => setPrevVal(e.target.value)}
+            value={draft.prevVal}
+            onChange={(e) =>
+              onDraftChange(
+                meter.id,
+                "prevVal",
+                e.target.value,
+              )
+            }
             slotProps={{ htmlInput: { step: "1" } }}
             sx={{ width: 130 }}
           />
@@ -263,11 +181,15 @@ export const MeterRow = observer(
             type="number"
             size="small"
             placeholder="Ввод..."
-            value={currVal}
-            error={
-              currVal !== "" && numericCurr < numericPrev
+            value={draft.currVal}
+            error={hasError}
+            onChange={(e) =>
+              onDraftChange(
+                meter.id,
+                "currVal",
+                e.target.value,
+              )
             }
-            onChange={(e) => setCurrVal(e.target.value)}
             slotProps={{ htmlInput: { step: "1" } }}
             sx={{ width: 130 }}
           />
@@ -279,11 +201,7 @@ export const MeterRow = observer(
             sx={{
               fontWeight: 700,
             }}
-            color={
-              Number(consumption) < 0
-                ? "error"
-                : "text.primary"
-            }
+            color={hasError ? "error" : "text.primary"}
           >
             {consumption}{" "}
             {consumption !== "—" ? meta.unit : ""}
@@ -307,8 +225,7 @@ export const MeterRow = observer(
                 <PersonIcon sx={{ fontSize: 13 }} />
                 <Typography
                   variant="caption"
-                  noWrap
-                  sx={{ maxWidth: 160 }}
+                  sx={{ maxWidth: 160, flexWrap: "nowrap" }}
                 >
                   {
                     currentReading.updated_by_email.split(
@@ -330,7 +247,7 @@ export const MeterRow = observer(
             sx={{
               display: "flex",
               justifyContent: "flex-end",
-              gap: 1,
+              gap: 0.5,
             }}
           >
             <Tooltip title="Редактировать параметры счетчика">
@@ -341,15 +258,6 @@ export const MeterRow = observer(
                 <EditIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<SaveIcon />}
-              disabled={!isValid || saving}
-              onClick={handleSave}
-            >
-              {saving ? "..." : "Сохранить"}
-            </Button>
 
             {!meter.removed_month && (
               <Tooltip title="Замена / Сдача на поверку">
@@ -360,7 +268,7 @@ export const MeterRow = observer(
                     onReplaceClick(meter, numericPrev)
                   }
                 >
-                  <SwapHorizIcon />
+                  <SwapHorizIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
             )}

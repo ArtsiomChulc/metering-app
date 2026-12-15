@@ -134,7 +134,7 @@ export const AddMeterDialog = ({
             onChange={(e) =>
               setInitialValue(e.target.value)
             }
-            slotProps={{ htmlInput: { step: "0.001" } }}
+            slotProps={{ htmlInput: { step: "1" } }}
           />
         </DialogContent>
         <DialogActions>

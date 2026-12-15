@@ -330,6 +330,32 @@ export class MeterStore {
     await this.fetchLocations();
   }
 
+  async saveReadingsBatch(
+    items: Array<{
+      meterId: string;
+      previousValue: number;
+      currentValue: number;
+    }>,
+  ) {
+    if (items.length === 0) return;
+
+    const payload = items.map((item) => ({
+      meter_id: item.meterId,
+      period_month: this.selectedMonth,
+      previous_value: item.previousValue,
+      current_value: item.currentValue,
+    }));
+
+    const { error } = await supabase
+      .from("readings")
+      .upsert(payload, {
+        onConflict: "meter_id,period_month",
+      });
+
+    if (error) throw error;
+    await this.fetchLocations();
+  }
+
   // Замена или снятие на поверку (закрывает старый + создает новый в текущем месяце)
   async replaceMeter(payload: ReplaceMeterPayload) {
     const {

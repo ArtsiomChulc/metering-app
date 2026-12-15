@@ -1,4 +1,5 @@
-import { useState } from "react";
+// src/components/LocationCard/LocationCard.tsx
+import { useState, useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import {
   Card,
@@ -17,13 +18,14 @@ import {
   Divider,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import SaveIcon from "@mui/icons-material/Save";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import type {
   LocationItem,
   Meter,
 } from "../../types/meters";
 import { useStores } from "../../stores/RootStore";
-import { MeterRow } from "./MeterRow";
+import { MeterRow, type DraftReading } from "./MeterRow";
 import { AddMeterDialog } from "../Modals/AddMeterDialog";
 import { ReplaceMeterDialog } from "../Modals/ReplaceMeterDialog";
 import { EditMeterDialog } from "../Modals/EditMeterDialog";
@@ -42,10 +44,114 @@ export const LocationCard = observer(
     } | null>(null);
     const [editTarget, setEditTarget] =
       useState<Meter | null>(null);
+    const [saving, setSaving] = useState(false);
 
     const visibleMeters = location.meters.filter((m) =>
       meterStore.isMeterVisibleInSelectedMonth(m),
     );
+
+    const [drafts, setDrafts] = useState<
+      Record<string, DraftReading>
+    >({});
+
+    useEffect(() => {
+      const initial: Record<string, DraftReading> = {};
+      for (const meter of visibleMeters) {
+        const currentReading = meter.readings.find(
+          (r) =>
+            r.period_month === meterStore.selectedMonth,
+        );
+        initial[meter.id] = {
+          prevVal: String(
+            meterStore.getInitialPreviousValue(meter),
+          ),
+          currVal: currentReading
+            ? String(currentReading.current_value)
+            : "",
+        };
+      }
+      setDrafts(initial);
+    }, [location, meterStore.selectedMonth]);
+
+    const handleDraftChange = (
+      meterId: string,
+      field: "prevVal" | "currVal",
+      value: string,
+    ) => {
+      setDrafts((prev) => ({
+        ...prev,
+        [meterId]: {
+          ...prev[meterId],
+          [field]: value,
+        },
+      }));
+    };
+
+    const { hasChanges, hasValidationErrors, itemsToSave } =
+      useMemo(() => {
+        let changed = false;
+        let invalid = false;
+        const toSave: Array<{
+          meterId: string;
+          previousValue: number;
+          currentValue: number;
+        }> = [];
+
+        for (const meter of visibleMeters) {
+          const draft = drafts[meter.id];
+          if (!draft) continue;
+
+          const currentReading = meter.readings.find(
+            (r) =>
+              r.period_month === meterStore.selectedMonth,
+          );
+          const savedPrev =
+            meterStore.getInitialPreviousValue(meter);
+          const savedCurr = currentReading
+            ? String(currentReading.current_value)
+            : "";
+
+          const isRowModified =
+            draft.prevVal !== String(savedPrev) ||
+            draft.currVal !== savedCurr;
+
+          if (draft.currVal !== "") {
+            const numPrev = Number(draft.prevVal);
+            const numCurr = Number(draft.currVal);
+
+            if (
+              isNaN(numPrev) ||
+              isNaN(numCurr) ||
+              numCurr < numPrev
+            ) {
+              invalid = true;
+            } else if (isRowModified) {
+              changed = true;
+              toSave.push({
+                meterId: meter.id,
+                previousValue: numPrev,
+                currentValue: numCurr,
+              });
+            }
+          }
+        }
+
+        return {
+          hasChanges: changed,
+          hasValidationErrors: invalid,
+          itemsToSave: toSave,
+        };
+      }, [drafts, visibleMeters, meterStore.selectedMonth]);
+
+    const handleSaveAll = async () => {
+      if (!hasChanges || hasValidationErrors) return;
+      setSaving(true);
+      try {
+        await meterStore.saveReadingsBatch(itemsToSave);
+      } finally {
+        setSaving(false);
+      }
+    };
 
     const hasElectricity = visibleMeters.some(
       (m) => m.type === "electricity",
@@ -60,18 +166,40 @@ export const LocationCard = observer(
     return (
       <Card
         variant="outlined"
-        sx={{ mb: 3, borderRadius: 2 }}
+        sx={{
+          mb: 3,
+          borderRadius: 2,
+          borderColor: hasChanges
+            ? "primary.main"
+            : "divider",
+        }}
       >
         <CardHeader
           title={
-            <Typography
-              variant="h6"
+            <Box
               sx={{
-                fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                gap: 1.5,
               }}
             >
-              {location.name}
-            </Typography>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 600,
+                }}
+              >
+                {location.name}
+              </Typography>
+              {hasChanges && (
+                <Chip
+                  label="Есть несохраненные изменения"
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                />
+              )}
+            </Box>
           }
           subheader={
             <Box
@@ -124,7 +252,7 @@ export const LocationCard = observer(
             <>
               <TableContainer>
                 <Table size="small">
-                  <TableHead sx={{ color: "grey.50" }}>
+                  <TableHead sx={{ bgcolor: "grey.50" }}>
                     <TableRow>
                       <TableCell>Тип прибора</TableCell>
                       <TableCell>Зав. №</TableCell>
@@ -132,7 +260,7 @@ export const LocationCard = observer(
                       <TableCell>Настоящее</TableCell>
                       <TableCell>Расход</TableCell>
                       <TableCell align="right">
-                        Действия
+                        Параметры
                       </TableCell>
                     </TableRow>
                   </TableHead>
@@ -141,6 +269,17 @@ export const LocationCard = observer(
                       <MeterRow
                         key={`${meter.id}-${meterStore.selectedMonth}`}
                         meter={meter}
+                        draft={
+                          drafts[meter.id] ?? {
+                            prevVal: String(
+                              meterStore.getInitialPreviousValue(
+                                meter,
+                              ),
+                            ),
+                            currVal: "",
+                          }
+                        }
+                        onDraftChange={handleDraftChange}
                         onReplaceClick={(m, defaultPrev) =>
                           setReplaceTarget({
                             meter: m,
@@ -156,65 +295,91 @@ export const LocationCard = observer(
                 </Table>
               </TableContainer>
 
-              {/* Итоговый расход по объекту за месяц */}
               <Box
                 sx={{
                   px: 2,
                   py: 1.5,
-                  color: "grey.50",
+                  bgcolor: "grey.50",
                   borderTop: "1px solid",
                   borderColor: "divider",
                   display: "flex",
-                  gap: 1.5,
+                  justifyContent: "space-between",
+                  gap: 2,
                   flexWrap: "wrap",
                   alignItems: "center",
                 }}
               >
-                <Typography
-                  variant="body2"
+                <Box
                   sx={{
-                    fontWeight: 600,
+                    display: "flex",
+                    gap: 1.5,
+                    flexWrap: "wrap",
+                    alignItems: "center",
                   }}
-                  color="text.secondary"
                 >
-                  Итого за месяц:
-                </Typography>
-                {hasElectricity && (
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    label={`ЭЭ: ${meterStore
-                      .getLocationTotalConsumption(
-                        location,
-                        "electricity",
-                      )
-                      .toFixed(1)} кВт·ч`}
-                  />
-                )}
-                {hasWater && (
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    label={`Вода: ${meterStore
-                      .getLocationTotalConsumption(
-                        location,
-                        "water",
-                      )
-                      .toFixed(1)} м³`}
-                  />
-                )}
-                {hasHeat && (
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    label={`Тепло: ${meterStore
-                      .getLocationTotalConsumption(
-                        location,
-                        "heat",
-                      )
-                      .toFixed(2)} Гкал`}
-                  />
-                )}
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 600,
+                    }}
+                    color="text.secondary"
+                  >
+                    Итого за месяц:
+                  </Typography>
+                  {hasElectricity && (
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={`ЭЭ: ${meterStore
+                        .getLocationTotalConsumption(
+                          location,
+                          "electricity",
+                        )
+                        .toFixed(1)} кВт·ч`}
+                    />
+                  )}
+                  {hasWater && (
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={`Вода: ${meterStore
+                        .getLocationTotalConsumption(
+                          location,
+                          "water",
+                        )
+                        .toFixed(1)} м³`}
+                    />
+                  )}
+                  {hasHeat && (
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={`Тепло: ${meterStore
+                        .getLocationTotalConsumption(
+                          location,
+                          "heat",
+                        )
+                        .toFixed(2)} Гкал`}
+                    />
+                  )}
+                </Box>
+
+                <Button
+                  variant="contained"
+                  startIcon={<SaveIcon />}
+                  disabled={
+                    !hasChanges ||
+                    hasValidationErrors ||
+                    saving
+                  }
+                  onClick={handleSaveAll}
+                >
+                  {saving
+                    ? "Сохранение..."
+                    : hasChanges
+                      ? `Сохранить показания (${itemsToSave.length})`
+                      : "Сохранить показания"}
+                </Button>
               </Box>
             </>
           )}
@@ -235,6 +400,7 @@ export const LocationCard = observer(
             onClose={() => setReplaceTarget(null)}
           />
         )}
+
         {editTarget && (
           <EditMeterDialog
             open={Boolean(editTarget)}
