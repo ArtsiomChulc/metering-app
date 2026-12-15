@@ -10,6 +10,10 @@ import {
   Typography,
   IconButton,
   Tooltip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from "@mui/material";
 import SaveIcon from "@mui/icons-material/Save";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
@@ -80,6 +84,15 @@ export const MeterRow = observer(
         : "",
     );
     const [saving, setSaving] = useState(false);
+    const [openDialog, setOpenDialog] = useState(false);
+    const [valueKT, setValueKT] = useState(
+      String(meter.multiplier),
+    );
+
+    const handleOpen = () => {
+      setValueKT(String(meter.multiplier));
+      setOpenDialog(true);
+    };
 
     const meta = METER_META[meter.type];
     const numericPrev = Number(prevVal);
@@ -94,6 +107,15 @@ export const MeterRow = observer(
       currVal !== "" && !isNaN(numericCurr)
         ? ((numericCurr - numericPrev) * mult).toFixed(3)
         : "—";
+
+    const handleSaveKT = (e: React.FormEvent) => {
+      e.preventDefault();
+      const num = Number(valueKT);
+      if (num > 0) {
+        meterStore.updateMeterMultiplier(meter.id, num);
+        setOpenDialog(false);
+      }
+    };
 
     const handleSave = async () => {
       if (!isValid) return;
@@ -156,24 +178,60 @@ export const MeterRow = observer(
             </Typography>
           )}
           {meter.multiplier >= 1 && (
-            <Chip
-              label={`КТ ×${meter.multiplier}`}
-              size="small"
-              color="info"
-              variant="outlined"
-              onClick={() => {
-                const next = prompt(
-                  "Введите новый коэффициент трансформации:",
-                  String(meter.multiplier),
-                );
-                if (next && Number(next) > 0) {
-                  meterStore.updateMeterMultiplier(
-                    meter.id,
-                    Number(next),
-                  );
-                }
-              }}
-            />
+            <>
+              <Chip
+                label={`КТ ×${meter.multiplier}`}
+                size="small"
+                color="info"
+                variant="outlined"
+                onClick={handleOpen}
+              />
+
+              <Dialog
+                open={openDialog}
+                onClose={() => setOpenDialog(false)}
+                maxWidth="xs"
+                fullWidth
+              >
+                <form onSubmit={handleSaveKT}>
+                  <DialogTitle>
+                    Коэффициент трансформации
+                  </DialogTitle>
+                  <DialogContent>
+                    <TextField
+                      autoFocus
+                      margin="dense"
+                      label="Новый коэффициент"
+                      type="number"
+                      fullWidth
+                      value={valueKT}
+                      onChange={(e) =>
+                        setValueKT(e.target.value)
+                      }
+                      slotProps={{
+                        htmlInput: { min: 1, step: "any" },
+                      }}
+                    />
+                  </DialogContent>
+                  <DialogActions>
+                    <Button
+                      onClick={() => setOpenDialog(false)}
+                    >
+                      Отмена
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      disabled={
+                        !valueKT || Number(valueKT) <= 0
+                      }
+                    >
+                      Сохранить
+                    </Button>
+                  </DialogActions>
+                </form>
+              </Dialog>
+            </>
           )}
         </TableCell>
 

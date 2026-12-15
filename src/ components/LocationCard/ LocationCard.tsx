@@ -182,7 +182,7 @@ export const LocationCard = observer(
                         location,
                         "electricity",
                       )
-                      .toFixed(3)} кВт·ч`}
+                      .toFixed(1)} кВт·ч`}
                   />
                 )}
                 {hasWater && (
@@ -194,7 +194,7 @@ export const LocationCard = observer(
                         location,
                         "water",
                       )
-                      .toFixed(3)} м³`}
+                      .toFixed(1)} м³`}
                   />
                 )}
                 {hasHeat && (
@@ -206,7 +206,7 @@ export const LocationCard = observer(
                         location,
                         "heat",
                       )
-                      .toFixed(3)} Гкал`}
+                      .toFixed(2)} Гкал`}
                   />
                 )}
               </Box>
