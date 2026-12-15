@@ -26,6 +26,7 @@ import { useStores } from "../../stores/RootStore";
 import { MeterRow } from "./MeterRow";
 import { AddMeterDialog } from "../Modals/AddMeterDialog";
 import { ReplaceMeterDialog } from "../Modals/ReplaceMeterDialog";
+import { EditMeterDialog } from "../Modals/EditMeterDialog";
 
 interface LocationCardProps {
   location: LocationItem;
@@ -39,6 +40,8 @@ export const LocationCard = observer(
       meter: Meter;
       defaultPrev: number;
     } | null>(null);
+    const [editTarget, setEditTarget] =
+      useState<Meter | null>(null);
 
     const visibleMeters = location.meters.filter((m) =>
       meterStore.isMeterVisibleInSelectedMonth(m),
@@ -144,6 +147,9 @@ export const LocationCard = observer(
                             defaultPrev,
                           })
                         }
+                        onEditClick={(m) =>
+                          setEditTarget(m)
+                        }
                       />
                     ))}
                   </TableBody>
@@ -227,6 +233,13 @@ export const LocationCard = observer(
             meter={replaceTarget.meter}
             defaultPrevValue={replaceTarget.defaultPrev}
             onClose={() => setReplaceTarget(null)}
+          />
+        )}
+        {editTarget && (
+          <EditMeterDialog
+            open={Boolean(editTarget)}
+            meter={editTarget}
+            onClose={() => setEditTarget(null)}
           />
         )}
       </Card>

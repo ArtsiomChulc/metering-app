@@ -285,6 +285,51 @@ export class MeterStore {
     await this.fetchLocations();
   }
 
+  async updateMeter(params: {
+    meterId: string;
+    serialNumber: string;
+    name?: string;
+    multiplier: number;
+  }) {
+    const mult =
+      params.multiplier > 0 ? params.multiplier : 1;
+
+    const { error } = await supabase
+      .from("meters")
+      .update({
+        serial_number: params.serialNumber.trim(),
+        name: params.name?.trim() || null,
+        multiplier: mult,
+      })
+      .eq("id", params.meterId);
+
+    if (error) throw error;
+
+    // Если за выбранный месяц уже внесены показания, обновляем запись,
+    // чтобы триггер в Supabase пересчитал consumption с новым коэффициентом
+    const loc = this.locations.find((l) =>
+      l.meters.some((m) => m.id === params.meterId),
+    );
+    const meter = loc?.meters.find(
+      (m) => m.id === params.meterId,
+    );
+    const currentReading = meter?.readings.find(
+      (r) => r.period_month === this.selectedMonth,
+    );
+
+    if (
+      currentReading &&
+      currentReading.multiplier !== mult
+    ) {
+      await supabase
+        .from("readings")
+        .update({ multiplier: mult })
+        .eq("id", currentReading.id);
+    }
+
+    await this.fetchLocations();
+  }
+
   // Замена или снятие на поверку (закрывает старый + создает новый в текущем месяце)
   async replaceMeter(payload: ReplaceMeterPayload) {
     const {

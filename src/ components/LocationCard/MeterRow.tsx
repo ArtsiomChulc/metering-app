@@ -15,6 +15,7 @@ import {
   DialogContent,
   DialogActions,
 } from "@mui/material";
+import EditIcon from "@mui/icons-material/Edit";
 import SaveIcon from "@mui/icons-material/Save";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import BoltIcon from "@mui/icons-material/Bolt";
@@ -62,10 +63,15 @@ interface MeterRowProps {
     meter: Meter,
     defaultPrev: number,
   ) => void;
+  onEditClick: (meter: Meter) => void;
 }
 
 export const MeterRow = observer(
-  ({ meter, onReplaceClick }: MeterRowProps) => {
+  ({
+    meter,
+    onReplaceClick,
+    onEditClick,
+  }: MeterRowProps) => {
     const { meterStore } = useStores();
     const currentMonth = meterStore.selectedMonth;
 
@@ -327,6 +333,14 @@ export const MeterRow = observer(
               gap: 1,
             }}
           >
+            <Tooltip title="Редактировать параметры счетчика">
+              <IconButton
+                size="small"
+                onClick={() => onEditClick(meter)}
+              >
+                <EditIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
             <Button
               variant="contained"
               size="small"
