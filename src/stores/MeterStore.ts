@@ -412,6 +412,7 @@ export class MeterStore {
       previousValue: number;
       currentValue: number;
     }>,
+    isOwner: boolean,
   ) {
     if (items.length === 0) return;
 
@@ -422,12 +423,15 @@ export class MeterStore {
       current_value: item.currentValue,
     }));
 
-    const { error } = await supabase
-      .from("readings")
-      .upsert(payload, {
-        onConflict: "meter_id,period_month",
-      });
+    const query = isOwner
+      ? supabase
+          .from("readings")
+          .upsert(payload, {
+            onConflict: "meter_id,period_month",
+          })
+      : supabase.from("readings").insert(payload);
 
+    const { error } = await query;
     if (error) throw error;
     await this.fetchLocations();
   }

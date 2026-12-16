@@ -15,7 +15,7 @@ import GroupIcon from "@mui/icons-material/Group";
 import LogoutIcon from "@mui/icons-material/Logout";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
-import { useStores } from "../../stores/RootStore";
+import { rootStore } from "../../stores/RootStore.ts";
 
 interface HeaderProps {
   onOpenAddLocation: () => void;
@@ -24,7 +24,7 @@ interface HeaderProps {
 
 export const Header = observer(
   ({ onOpenAddLocation, onOpenTeam }: HeaderProps) => {
-    const { authStore, meterStore } = useStores();
+    const { authStore, meterStore, isOwner } = rootStore;
 
     return (
       <AppBar
@@ -110,21 +110,25 @@ export const Header = observer(
                 slotProps={{ inputLabel: { shrink: true } }}
               />
 
-              <Button
-                variant="contained"
-                startIcon={<AddBusinessIcon />}
-                onClick={onOpenAddLocation}
-              >
-                Добавить ТО
-              </Button>
+              {isOwner && (
+                <>
+                  <Button
+                    variant="contained"
+                    startIcon={<AddBusinessIcon />}
+                    onClick={onOpenAddLocation}
+                  >
+                    Добавить ТО
+                  </Button>
 
-              <Button
-                variant="outlined"
-                startIcon={<GroupIcon />}
-                onClick={onOpenTeam}
-              >
-                Сотрудники
-              </Button>
+                  <Button
+                    variant="outlined"
+                    startIcon={<GroupIcon />}
+                    onClick={onOpenTeam}
+                  >
+                    Сотрудники
+                  </Button>
+                </>
+              )}
 
               <Button
                 variant="outlined"

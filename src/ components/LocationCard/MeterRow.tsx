@@ -79,12 +79,14 @@ export const MeterRow = observer(
     onReplaceClick,
     onEditClick,
   }: MeterRowProps) => {
-    const { meterStore } = useStores();
+    const { meterStore, isOwner } = useStores();
     const currentMonth = meterStore.selectedMonth;
     const currentReading = meter.readings.find(
       (r) => r.period_month === currentMonth,
     );
 
+    const isLockedForMember =
+      !isOwner && Boolean(currentReading);
     const meta = METER_META[meter.type];
     const numericPrev = Number(draft.prevVal);
     const numericCurr = Number(draft.currVal);
@@ -164,6 +166,7 @@ export const MeterRow = observer(
             type="number"
             size="small"
             value={draft.prevVal}
+            disabled={!isOwner}
             onChange={(e) =>
               onDraftChange(
                 meter.id,
@@ -182,6 +185,7 @@ export const MeterRow = observer(
             size="small"
             placeholder="Ввод..."
             value={draft.currVal}
+            disabled={isLockedForMember}
             error={hasError}
             onChange={(e) =>
               onDraftChange(
@@ -242,38 +246,40 @@ export const MeterRow = observer(
           )}
         </TableCell>
 
-        <TableCell align="right">
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 0.5,
-            }}
-          >
-            <Tooltip title="Редактировать параметры счетчика">
-              <IconButton
-                size="small"
-                onClick={() => onEditClick(meter)}
-              >
-                <EditIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-
-            {!meter.removed_month && (
-              <Tooltip title="Замена / Сдача на поверку">
+        {isOwner && (
+          <TableCell align="right">
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 0.5,
+              }}
+            >
+              <Tooltip title="Редактировать параметры счетчика">
                 <IconButton
                   size="small"
-                  color="secondary"
-                  onClick={() =>
-                    onReplaceClick(meter, numericPrev)
-                  }
+                  onClick={() => onEditClick(meter)}
                 >
-                  <SwapHorizIcon fontSize="small" />
+                  <EditIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
-            )}
-          </Box>
-        </TableCell>
+
+              {!meter.removed_month && (
+                <Tooltip title="Замена / Сдача на поверку">
+                  <IconButton
+                    size="small"
+                    color="secondary"
+                    onClick={() =>
+                      onReplaceClick(meter, numericPrev)
+                    }
+                  >
+                    <SwapHorizIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </Box>
+          </TableCell>
+        )}
       </TableRow>
     );
   },

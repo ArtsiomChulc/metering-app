@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { reaction } from "mobx";
+import { reaction, makeAutoObservable } from "mobx";
 import { AuthStore } from "./AuthStore";
 import { MeterStore } from "./MeterStore";
 
@@ -10,6 +10,7 @@ export class RootStore {
   constructor() {
     this.authStore = new AuthStore();
     this.meterStore = new MeterStore();
+    makeAutoObservable(this);
 
     // Автоматически загружаем данные при успешной авторизации
     reaction(
@@ -26,6 +27,15 @@ export class RootStore {
       },
       { fireImmediately: true },
     );
+  }
+
+  get isOwner(): boolean {
+    const userId = this.authStore.session?.user?.id;
+    if (!userId) return false;
+    const currentMember = this.meterStore.members.find(
+      (m) => m.user_id === userId,
+    );
+    return currentMember?.role === "owner";
   }
 }
 

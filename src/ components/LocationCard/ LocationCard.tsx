@@ -1,5 +1,5 @@
 // src/components/LocationCard/LocationCard.tsx
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import {
   Card,
@@ -36,7 +36,7 @@ interface LocationCardProps {
 
 export const LocationCard = observer(
   ({ location }: LocationCardProps) => {
-    const { meterStore } = useStores();
+    const { meterStore, isOwner } = useStores();
     const isComplete =
       meterStore.isLocationComplete(location);
     const [addMeterOpen, setAddMeterOpen] = useState(false);
@@ -54,9 +54,7 @@ export const LocationCard = observer(
 
     const [drafts, setDrafts] = useState<
       Record<string, DraftReading>
-    >({});
-
-    useEffect(() => {
+    >(() => {
       const initial: Record<string, DraftReading> = {};
       for (const meter of visibleMeters) {
         const currentReading = meter.readings.find(
@@ -72,13 +70,8 @@ export const LocationCard = observer(
             : "",
         };
       }
-      setDrafts(initial);
-    }, [
-      location,
-      meterStore,
-      meterStore.selectedMonth,
-      visibleMeters,
-    ]);
+      return initial;
+    });
 
     const handleDraftChange = (
       meterId: string,
@@ -154,7 +147,10 @@ export const LocationCard = observer(
       if (!hasChanges || hasValidationErrors) return;
       setSaving(true);
       try {
-        await meterStore.saveReadingsBatch(itemsToSave);
+        await meterStore.saveReadingsBatch(
+          itemsToSave,
+          isOwner,
+        );
       } finally {
         setSaving(false);
       }
