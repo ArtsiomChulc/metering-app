@@ -1,4 +1,3 @@
-// src/components/LocationCard/LocationCard.tsx
 import { useState, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import {

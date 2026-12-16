@@ -130,7 +130,7 @@ export const ReplaceMeterDialog = ({
             fullWidth
             value={newInitial}
             onChange={(e) => setNewInitial(e.target.value)}
-            slotProps={{ htmlInput: { step: "0.001" } }}
+            slotProps={{ htmlInput: { step: "1" } }}
           />
 
           <TextField
@@ -139,7 +139,7 @@ export const ReplaceMeterDialog = ({
             fullWidth
             value={newCurrent}
             onChange={(e) => setNewCurrent(e.target.value)}
-            slotProps={{ htmlInput: { step: "0.001" } }}
+            slotProps={{ htmlInput: { step: "1" } }}
           />
         </DialogContent>
         <DialogActions>
