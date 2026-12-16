@@ -51,3 +51,6 @@ export interface Reading {
   updated_by_email: string | null;
   updated_at: string | null;
 }
+
+export type CompletionFilter =
+  "all" | "incomplete" | "complete";

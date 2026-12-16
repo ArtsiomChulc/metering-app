@@ -1,3 +1,4 @@
+// src/App.tsx
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -7,16 +8,18 @@ import {
   CircularProgress,
   Typography,
   Alert,
+  ToggleButton,
+  ToggleButtonGroup,
 } from "@mui/material";
 import { useStores } from "./stores/RootStore";
-import { LoginForm } from "./ components/Login/LoginForm.tsx";
-import { Header } from "./ components/Header/Header.tsx";
+import type { CompletionFilter } from "./types/meters.ts";
+import { LoginForm } from "./ components/Login/LoginForm";
+import { Header } from "./ components/Header/Header";
 import { LocationCard } from "./ components/LocationCard/ LocationCard.tsx";
-import { AddLocationDialog } from "./ components/Modals/AddLocationDialog.tsx";
-import { TeamDialog } from "./ components/Modals/TeamDialog.tsx";
-import "./App.css";
+import { AddLocationDialog } from "./ components/Modals/AddLocationDialog";
+import { TeamDialog } from "./ components/Modals/TeamDialog";
 
-export const App = observer(() => {
+const App = observer(() => {
   const { authStore, meterStore } = useStores();
   const [addLocOpen, setAddLocOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
@@ -59,6 +62,48 @@ export const App = observer(() => {
           </Alert>
         )}
 
+        {/* Панель фильтра по статусу заполнения */}
+        {!meterStore.isLoading &&
+          meterStore.locations.length > 0 && (
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 2,
+                mb: 3,
+              }}
+            >
+              <ToggleButtonGroup
+                size="small"
+                color="primary"
+                exclusive
+                value={meterStore.statusFilter}
+                onChange={(
+                  _,
+                  value: CompletionFilter | null,
+                ) => {
+                  if (value)
+                    meterStore.setStatusFilter(value);
+                }}
+                sx={{ bgcolor: "#fff" }}
+              >
+                <ToggleButton value="all">
+                  Все ({meterStore.completionStats.total})
+                </ToggleButton>
+                <ToggleButton value="incomplete">
+                  Не заполнены (
+                  {meterStore.completionStats.incomplete})
+                </ToggleButton>
+                <ToggleButton value="complete">
+                  Заполнены (
+                  {meterStore.completionStats.complete})
+                </ToggleButton>
+              </ToggleButtonGroup>
+            </Box>
+          )}
+
         {meterStore.isLoading ? (
           <Box
             sx={{
@@ -72,7 +117,8 @@ export const App = observer(() => {
         ) : meterStore.locations.length === 0 ? (
           <Typography
             color="text.secondary"
-            sx={{ py: 6, alignItems: "center" }}
+            align="center"
+            sx={{ py: 6 }}
           >
             Торговые объекты не найдены. Нажмите «Добавить
             ТО», чтобы создать первый.
@@ -80,10 +126,14 @@ export const App = observer(() => {
         ) : meterStore.filteredLocations.length === 0 ? (
           <Typography
             color="text.secondary"
-            sx={{ py: 6, alignItems: "center" }}
+            align="center"
+            sx={{ py: 6 }}
           >
-            По запросу «{meterStore.searchQuery}» ничего не
-            найдено.
+            {meterStore.searchQuery
+              ? `По запросу «${meterStore.searchQuery}» ничего не найдено.`
+              : meterStore.statusFilter === "incomplete"
+                ? "Все показания за выбранный месяц заполнены!"
+                : "Нет объектов в выбранной категории."}
           </Typography>
         ) : (
           meterStore.filteredLocations.map((loc) => (

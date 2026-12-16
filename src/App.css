@@ -42,3 +42,7 @@ input[type="month"]::-webkit-calendar-picker-indicator {
   width: 24px;
   height: 24px;
 }
+
+label {
+  background-color: #fff;
+}

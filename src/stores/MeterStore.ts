@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import { supabase } from "../lib/supabase";
 import type {
+  CompletionFilter,
   LocationItem,
   Meter,
   MeterType,
@@ -12,6 +13,7 @@ export class MeterStore {
   locations: LocationItem[] = [];
   searchQuery = "";
   members: OrgMember[] = [];
+  statusFilter: CompletionFilter = "all";
   currentOrgId: string | null = null;
   selectedMonth: string =
     new Date().toISOString().slice(0, 7) + "-01"; // 'YYYY-MM-01'
@@ -80,6 +82,10 @@ export class MeterStore {
 
   setSearchQuery(query: string) {
     this.searchQuery = query;
+  }
+
+  setStatusFilter(filter: CompletionFilter) {
+    this.statusFilter = filter;
   }
 
   // Загрузка всех ТО, счетчиков и показаний за текущий + предыдущий месяц
@@ -181,6 +187,71 @@ export class MeterStore {
           sum + (reading ? Number(reading.consumption) : 0)
         );
       }, 0);
+  }
+
+  isLocationComplete(location: LocationItem): boolean {
+    const visibleMeters = location.meters.filter((m) =>
+      this.isMeterVisibleInSelectedMonth(m),
+    );
+    if (visibleMeters.length === 0) return false;
+
+    return visibleMeters.every((meter) =>
+      meter.readings.some(
+        (r) => r.period_month === this.selectedMonth,
+      ),
+    );
+  }
+
+  get completionStats() {
+    let complete = 0;
+    let incomplete = 0;
+
+    for (const loc of this.locations) {
+      if (this.isLocationComplete(loc)) {
+        complete++;
+      } else {
+        incomplete++;
+      }
+    }
+
+    return {
+      total: this.locations.length,
+      complete,
+      incomplete,
+    };
+  }
+
+  // Итоговый список объектов с учетом поиска и фильтра по статусу
+  get filteredLocations(): LocationItem[] {
+    const q = this.searchQuery.trim().toLowerCase();
+
+    return this.locations.filter((loc) => {
+      if (
+        this.statusFilter === "incomplete" &&
+        this.isLocationComplete(loc)
+      ) {
+        return false;
+      }
+      if (
+        this.statusFilter === "complete" &&
+        !this.isLocationComplete(loc)
+      ) {
+        return false;
+      }
+
+      if (!q) return true;
+
+      const matchName = loc.name.toLowerCase().includes(q);
+      const matchAddress = loc.address
+        .toLowerCase()
+        .includes(q);
+      const matchMeter = loc.meters.some(
+        (m) =>
+          m.serial_number.toLowerCase().includes(q) ||
+          (m.name && m.name.toLowerCase().includes(q)),
+      );
+      return matchName || matchAddress || matchMeter;
+    });
   }
 
   // Сохранение или обновление показаний за выбранный месяц
@@ -359,24 +430,6 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchLocations();
-  }
-
-  get filteredLocations(): LocationItem[] {
-    const q = this.searchQuery.trim().toLowerCase();
-    if (!q) return this.locations;
-
-    return this.locations.filter((loc) => {
-      const matchName = loc.name.toLowerCase().includes(q);
-      const matchAddress = loc.address
-        .toLowerCase()
-        .includes(q);
-      const matchMeter = loc.meters.some(
-        (m) =>
-          m.serial_number.toLowerCase().includes(q) ||
-          (m.name && m.name.toLowerCase().includes(q)),
-      );
-      return matchName || matchAddress || matchMeter;
-    });
   }
 
   // Замена или снятие на поверку (закрывает старый + создает новый в текущем месяце)

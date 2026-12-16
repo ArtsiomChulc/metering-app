@@ -1,4 +1,3 @@
-// src/components/Header/Header.tsx
 import { observer } from "mobx-react-lite";
 import {
   AppBar,

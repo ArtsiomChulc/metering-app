@@ -37,6 +37,8 @@ interface LocationCardProps {
 export const LocationCard = observer(
   ({ location }: LocationCardProps) => {
     const { meterStore } = useStores();
+    const isComplete =
+      meterStore.isLocationComplete(location);
     const [addMeterOpen, setAddMeterOpen] = useState(false);
     const [replaceTarget, setReplaceTarget] = useState<{
       meter: Meter;
@@ -71,7 +73,12 @@ export const LocationCard = observer(
         };
       }
       setDrafts(initial);
-    }, [location, meterStore.selectedMonth]);
+    }, [
+      location,
+      meterStore,
+      meterStore.selectedMonth,
+      visibleMeters,
+    ]);
 
     const handleDraftChange = (
       meterId: string,
@@ -141,7 +148,7 @@ export const LocationCard = observer(
           hasValidationErrors: invalid,
           itemsToSave: toSave,
         };
-      }, [drafts, visibleMeters, meterStore.selectedMonth]);
+      }, [visibleMeters, drafts, meterStore]);
 
     const handleSaveAll = async () => {
       if (!hasChanges || hasValidationErrors) return;
@@ -191,6 +198,20 @@ export const LocationCard = observer(
               >
                 {location.name}
               </Typography>
+              {visibleMeters.length > 0 && (
+                <Chip
+                  label={
+                    isComplete
+                      ? "Заполнено"
+                      : "Не заполнено"
+                  }
+                  size="small"
+                  color={isComplete ? "success" : "warning"}
+                  variant={
+                    isComplete ? "filled" : "outlined"
+                  }
+                />
+              )}
               {hasChanges && (
                 <Chip
                   label="Есть несохраненные изменения"
