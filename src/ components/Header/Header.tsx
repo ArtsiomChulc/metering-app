@@ -17,6 +17,9 @@ import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
 import { rootStore } from "../../stores/RootStore.ts";
 import PersonIcon from "@mui/icons-material/Person";
+import BoltIcon from "@mui/icons-material/Bolt";
+import WaterDropIcon from "@mui/icons-material/WaterDrop";
+import { exportMetersToExcel } from "../../utils/exportMetersToExcel";
 
 interface HeaderProps {
   onOpenAddLocation: () => void;
@@ -160,6 +163,44 @@ export const Header = observer(
                     onClick={onOpenTeam}
                   >
                     Сотрудники
+                  </Button>
+
+                  <Button
+                    variant="outlined"
+                    color="warning"
+                    startIcon={<BoltIcon />}
+                    disabled={
+                      meterStore.filteredLocations
+                        .length === 0
+                    }
+                    onClick={() =>
+                      exportMetersToExcel(
+                        meterStore.filteredLocations,
+                        meterStore.selectedMonth,
+                        "electricity",
+                      )
+                    }
+                  >
+                    Excel: ЭЭ
+                  </Button>
+
+                  <Button
+                    variant="outlined"
+                    color="info"
+                    startIcon={<WaterDropIcon />}
+                    disabled={
+                      meterStore.filteredLocations
+                        .length === 0
+                    }
+                    onClick={() =>
+                      exportMetersToExcel(
+                        meterStore.filteredLocations,
+                        meterStore.selectedMonth,
+                        "water_heat",
+                      )
+                    }
+                  >
+                    Excel: Вода и тепло
                   </Button>
                 </>
               )}
