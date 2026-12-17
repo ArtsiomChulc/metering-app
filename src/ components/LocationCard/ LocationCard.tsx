@@ -177,12 +177,19 @@ export const LocationCard = observer(
         }}
       >
         <CardHeader
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1.5,
+            flexWrap: "wrap",
+          }}
           title={
             <Box
               sx={{
                 display: "flex",
                 alignItems: "center",
                 gap: 1.5,
+                flexWrap: "wrap",
               }}
             >
               <Typography
@@ -222,7 +229,8 @@ export const LocationCard = observer(
               sx={{
                 display: "flex",
                 alignItems: "center",
-                gap: 0.5,
+                flexWrap: "wrap",
+                gap: 1.5,
                 mt: 0.5,
               }}
             >
