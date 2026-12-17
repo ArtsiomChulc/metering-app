@@ -247,14 +247,16 @@ export const LocationCard = observer(
             </Box>
           }
           action={
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<AddIcon />}
-              onClick={() => setAddMeterOpen(true)}
-            >
-              Добавить счетчик
-            </Button>
+            isOwner && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<AddIcon />}
+                onClick={() => setAddMeterOpen(true)}
+              >
+                Добавить счетчик
+              </Button>
+            )
           }
         />
 

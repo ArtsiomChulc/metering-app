@@ -46,6 +46,7 @@ export const AddMeterDialog = ({
         locationId,
         type,
         serialNumber,
+        calcMode,
         name,
         initialValue: Number(initialValue),
         multiplier: Number(multiplier) || 1,
@@ -53,6 +54,7 @@ export const AddMeterDialog = ({
       setSerialNumber("");
       setName("");
       setInitialValue("0");
+      setCalcMode("add");
       onClose();
     } finally {
       setSubmitting(false);
