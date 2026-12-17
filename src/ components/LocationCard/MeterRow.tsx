@@ -19,6 +19,7 @@ import BoltIcon from "@mui/icons-material/Bolt";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import WhatshotIcon from "@mui/icons-material/Whatshot";
 import PersonIcon from "@mui/icons-material/Person";
+import DeleteIcon from "@mui/icons-material/Delete";
 import type { Meter, MeterType } from "../../types/meters";
 import ClearIcon from "@mui/icons-material/Clear";
 import { useStores } from "../../stores/RootStore";
@@ -83,9 +84,11 @@ export const MeterRow = observer(
     onReplaceClick,
     onEditClick,
   }: MeterRowProps) => {
-    const [clearAnchorEl, setClearAnchorEl] =
-      useState<HTMLButtonElement | null>(null);
-    const [deleting, setDeleting] = useState(false);
+    const [confirmState, setConfirmState] = useState<{
+      anchorEl: HTMLButtonElement;
+      action: "clearReading" | "deleteMeter";
+    } | null>(null);
+    const [processing, setProcessing] = useState(false);
     const { meterStore, isOwner } = useStores();
     const currentMonth = meterStore.selectedMonth;
     const currentReading = meter.readings.find(
@@ -106,13 +109,18 @@ export const MeterRow = observer(
         ? ((numericCurr - numericPrev) * mult).toFixed(1)
         : "—";
 
-    const handleConfirmDelete = async () => {
-      setDeleting(true);
+    const handleConfirmAction = async () => {
+      if (!confirmState) return;
+      setProcessing(true);
       try {
-        await meterStore.deleteReading(meter.id);
-        setClearAnchorEl(null);
+        if (confirmState.action === "clearReading") {
+          await meterStore.deleteReading(meter.id);
+        } else {
+          await meterStore.deleteMeter(meter.id);
+        }
+        setConfirmState(null);
       } finally {
-        setDeleting(false);
+        setProcessing(false);
       }
     };
 
@@ -175,6 +183,14 @@ export const MeterRow = observer(
               label="Вычитается (−)"
               size="small"
               color="error"
+              variant="outlined"
+            />
+          )}
+          {meter.calc_mode === "add" && (
+            <Chip
+              label="Учет в ЛК"
+              size="small"
+              color="secondary"
               variant="outlined"
             />
           )}
@@ -281,6 +297,7 @@ export const MeterRow = observer(
         </TableCell>
 
         {isOwner && (
+          // 3. В ячейке действий (<TableCell align="right">) разместите кнопки и общий Popover:
           <TableCell align="right">
             <Box
               sx={{
@@ -311,85 +328,101 @@ export const MeterRow = observer(
                   </IconButton>
                 </Tooltip>
               )}
-              {currentReading && (
-                <>
-                  <Tooltip title="Очистить показания за этот месяц">
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={(e) =>
-                        setClearAnchorEl(e.currentTarget)
-                      }
-                    >
-                      <ClearIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
 
-                  <Popover
-                    open={Boolean(clearAnchorEl)}
-                    anchorEl={clearAnchorEl}
-                    onClose={() =>
-                      !deleting && setClearAnchorEl(null)
+              {currentReading && (
+                <Tooltip title="Очистить показания за этот месяц">
+                  <IconButton
+                    size="small"
+                    color="warning"
+                    onClick={(e) =>
+                      setConfirmState({
+                        anchorEl: e.currentTarget,
+                        action: "clearReading",
+                      })
                     }
-                    anchorOrigin={{
-                      vertical: "top",
-                      horizontal: "center",
-                    }}
-                    transformOrigin={{
-                      vertical: "bottom",
-                      horizontal: "center",
-                    }}
                   >
-                    <Box sx={{ p: 2, maxWidth: 240 }}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          fontWeight: 600,
-                        }}
-                        gutterBottom
-                      >
-                        Очистить показания?
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ mb: 1.5, display: "block" }}
-                      >
-                        Введенное значение за этот месяц
-                        будет удалено.
-                      </Typography>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          justifyContent: "flex-end",
-                          gap: 1,
-                        }}
-                      >
-                        <Button
-                          size="small"
-                          color="inherit"
-                          disabled={deleting}
-                          onClick={() =>
-                            setClearAnchorEl(null)
-                          }
-                        >
-                          Отмена
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="error"
-                          disabled={deleting}
-                          onClick={handleConfirmDelete}
-                        >
-                          {deleting ? "..." : "Удалить"}
-                        </Button>
-                      </Box>
-                    </Box>
-                  </Popover>
-                </>
+                    <ClearIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
               )}
+
+              <Tooltip title="Удалить счетчик">
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={(e) =>
+                    setConfirmState({
+                      anchorEl: e.currentTarget,
+                      action: "deleteMeter",
+                    })
+                  }
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
             </Box>
+
+            <Popover
+              open={Boolean(confirmState)}
+              anchorEl={confirmState?.anchorEl ?? null}
+              onClose={() =>
+                !processing && setConfirmState(null)
+              }
+              anchorOrigin={{
+                vertical: "top",
+                horizontal: "center",
+              }}
+              transformOrigin={{
+                vertical: "bottom",
+                horizontal: "center",
+              }}
+            >
+              <Box sx={{ p: 2, maxWidth: 260 }}>
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 600 }}
+                  gutterBottom
+                >
+                  {confirmState?.action === "deleteMeter"
+                    ? `Удалить счетчик №${meter.serial_number}?`
+                    : "Очистить показания?"}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mb: 1.5, display: "block" }}
+                >
+                  {confirmState?.action === "deleteMeter"
+                    ? "Прибор и вся история его показаний будут удалены безвозвратно."
+                    : "Введенное значение за этот месяц будет удалено."}
+                </Typography>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    gap: 1,
+                  }}
+                >
+                  <Button
+                    size="small"
+                    color="inherit"
+                    disabled={processing}
+                    onClick={() => setConfirmState(null)}
+                  >
+                    Отмена
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    color="error"
+                    disabled={processing}
+                    onClick={handleConfirmAction}
+                  >
+                    {processing ? "..." : "Удалить"}
+                  </Button>
+                </Box>
+              </Box>
+            </Popover>
           </TableCell>
         )}
       </TableRow>

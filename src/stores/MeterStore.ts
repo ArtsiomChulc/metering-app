@@ -511,6 +511,16 @@ export class MeterStore {
     await this.fetchLocations();
   }
 
+  async deleteMeter(meterId: string) {
+    const { error } = await supabase
+      .from("meters")
+      .delete()
+      .eq("id", meterId);
+
+    if (error) throw error;
+    await this.fetchLocations();
+  }
+
   async deleteReading(meterId: string) {
     const { error } = await supabase
       .from("readings")
