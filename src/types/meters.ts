@@ -4,10 +4,11 @@ export interface Meter {
   id: string;
   location_id: string;
   type: MeterType;
-  multiplier: number;
   serial_number: string;
   name: string | null;
-  installed_month: string; // 'YYYY-MM-01'
+  multiplier: number;
+  calc_mode: MeterCalcMode;
+  installed_month: string;
   removed_month: string | null;
   is_active: boolean;
   readings: Reading[];
@@ -54,3 +55,5 @@ export interface Reading {
 
 export type CompletionFilter =
   "all" | "incomplete" | "complete";
+
+export type MeterCalcMode = "add" | "subtract" | "ignore";

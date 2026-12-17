@@ -4,6 +4,7 @@ import type {
   CompletionFilter,
   LocationItem,
   Meter,
+  MeterCalcMode,
   MeterType,
   OrgMember,
   ReplaceMeterPayload,
@@ -107,6 +108,7 @@ export class MeterStore {
           serial_number,
           name,
           multiplier,
+          calc_mode,
           installed_month,
           removed_month,
           is_active,
@@ -180,12 +182,17 @@ export class MeterStore {
           this.isMeterVisibleInSelectedMonth(m),
       )
       .reduce((sum, meter) => {
+        if (meter.calc_mode === "ignore") return sum;
+
         const reading = meter.readings.find(
           (r) => r.period_month === this.selectedMonth,
         );
-        return (
-          sum + (reading ? Number(reading.consumption) : 0)
-        );
+        if (!reading) return sum;
+
+        const val = Number(reading.consumption);
+        return meter.calc_mode === "subtract"
+          ? sum - val
+          : sum + val;
       }, 0);
   }
 
@@ -296,6 +303,7 @@ export class MeterStore {
     serialNumber: string;
     name?: string;
     multiplier?: number;
+    calcMode?: MeterCalcMode;
     initialValue: number;
   }) {
     const mult =
@@ -311,6 +319,7 @@ export class MeterStore {
         serial_number: params.serialNumber.trim(),
         name: params.name?.trim() || null,
         multiplier: mult,
+        calc_mode: params.calcMode || "add",
         installed_month: this.selectedMonth,
       })
       .select()
@@ -331,41 +340,42 @@ export class MeterStore {
     await this.fetchLocations();
   }
 
-  async updateMeterMultiplier(
-    meterId: string,
-    multiplier: number,
-  ) {
-    const { error } = await supabase
-      .from("meters")
-      .update({ multiplier })
-      .eq("id", meterId);
-
-    if (error) throw error;
-
-    // Если за выбранный месяц уже есть запись показаний — триггер пересчитает её при обновлении
-    const loc = this.locations.find((l) =>
-      l.meters.some((m) => m.id === meterId),
-    );
-    const meter = loc?.meters.find((m) => m.id === meterId);
-    const currentReading = meter?.readings.find(
-      (r) => r.period_month === this.selectedMonth,
-    );
-
-    if (currentReading) {
-      await supabase
-        .from("readings")
-        .update({ multiplier })
-        .eq("id", currentReading.id);
-    }
-
-    await this.fetchLocations();
-  }
+  // async updateMeterMultiplier(
+  //   meterId: string,
+  //   multiplier: number,
+  // ) {
+  //   const { error } = await supabase
+  //     .from("meters")
+  //     .update({ multiplier })
+  //     .eq("id", meterId);
+  //
+  //   if (error) throw error;
+  //
+  //   // Если за выбранный месяц уже есть запись показаний — триггер пересчитает её при обновлении
+  //   const loc = this.locations.find((l) =>
+  //     l.meters.some((m) => m.id === meterId),
+  //   );
+  //   const meter = loc?.meters.find((m) => m.id === meterId);
+  //   const currentReading = meter?.readings.find(
+  //     (r) => r.period_month === this.selectedMonth,
+  //   );
+  //
+  //   if (currentReading) {
+  //     await supabase
+  //       .from("readings")
+  //       .update({ multiplier })
+  //       .eq("id", currentReading.id);
+  //   }
+  //
+  //   await this.fetchLocations();
+  // }
 
   async updateMeter(params: {
     meterId: string;
     serialNumber: string;
     name?: string;
     multiplier: number;
+    calcMode: MeterCalcMode;
   }) {
     const mult =
       params.multiplier > 0 ? params.multiplier : 1;
@@ -376,6 +386,7 @@ export class MeterStore {
         serial_number: params.serialNumber.trim(),
         name: params.name?.trim() || null,
         multiplier: mult,
+        calc_mode: params.calcMode,
       })
       .eq("id", params.meterId);
 
@@ -424,14 +435,12 @@ export class MeterStore {
     }));
 
     const query = isOwner
-      ? supabase
-          .from("readings")
-          .upsert(payload, {
-            onConflict: "meter_id,period_month",
-          })
-      : supabase.from("readings").insert(payload);
+      ? await supabase.from("readings").upsert(payload, {
+          onConflict: "meter_id,period_month",
+        })
+      : await supabase.from("readings").insert(payload);
 
-    const { error } = await query;
+    const { error } = query;
     if (error) throw error;
     await this.fetchLocations();
   }
@@ -499,6 +508,17 @@ export class MeterStore {
       });
     if (newReadErr) throw newReadErr;
 
+    await this.fetchLocations();
+  }
+
+  async deleteReading(meterId: string) {
+    const { error } = await supabase
+      .from("readings")
+      .delete()
+      .eq("meter_id", meterId)
+      .eq("period_month", this.selectedMonth);
+
+    if (error) throw error;
     await this.fetchLocations();
   }
 }

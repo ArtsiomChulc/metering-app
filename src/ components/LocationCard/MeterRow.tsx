@@ -1,4 +1,5 @@
 import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import { type ReactElement } from "react";
 import {
   TableRow,
@@ -9,6 +10,8 @@ import {
   Typography,
   IconButton,
   Tooltip,
+  Popover,
+  Button,
 } from "@mui/material";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import EditIcon from "@mui/icons-material/Edit";
@@ -17,6 +20,7 @@ import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import WhatshotIcon from "@mui/icons-material/Whatshot";
 import PersonIcon from "@mui/icons-material/Person";
 import type { Meter, MeterType } from "../../types/meters";
+import ClearIcon from "@mui/icons-material/Clear";
 import { useStores } from "../../stores/RootStore";
 
 const METER_META: Record<
@@ -79,6 +83,9 @@ export const MeterRow = observer(
     onReplaceClick,
     onEditClick,
   }: MeterRowProps) => {
+    const [clearAnchorEl, setClearAnchorEl] =
+      useState<HTMLButtonElement | null>(null);
+    const [deleting, setDeleting] = useState(false);
     const { meterStore, isOwner } = useStores();
     const currentMonth = meterStore.selectedMonth;
     const currentReading = meter.readings.find(
@@ -98,6 +105,16 @@ export const MeterRow = observer(
       draft.currVal !== "" && !isNaN(numericCurr)
         ? ((numericCurr - numericPrev) * mult).toFixed(1)
         : "—";
+
+    const handleConfirmDelete = async () => {
+      setDeleting(true);
+      try {
+        await meterStore.deleteReading(meter.id);
+        setClearAnchorEl(null);
+      } finally {
+        setDeleting(false);
+      }
+    };
 
     return (
       <TableRow hover>
@@ -152,6 +169,23 @@ export const MeterRow = observer(
             >
               {meter.name}
             </Typography>
+          )}
+          {meter.calc_mode === "subtract" && (
+            <Chip
+              label="Вычитается (−)"
+              size="small"
+              color="error"
+              variant="outlined"
+            />
+          )}
+
+          {meter.calc_mode === "ignore" && (
+            <Chip
+              label="Справочно (не в итог)"
+              size="small"
+              color="info"
+              variant="outlined"
+            />
           )}
         </TableCell>
 
@@ -276,6 +310,84 @@ export const MeterRow = observer(
                     <SwapHorizIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
+              )}
+              {currentReading && (
+                <>
+                  <Tooltip title="Очистить показания за этот месяц">
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={(e) =>
+                        setClearAnchorEl(e.currentTarget)
+                      }
+                    >
+                      <ClearIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+
+                  <Popover
+                    open={Boolean(clearAnchorEl)}
+                    anchorEl={clearAnchorEl}
+                    onClose={() =>
+                      !deleting && setClearAnchorEl(null)
+                    }
+                    anchorOrigin={{
+                      vertical: "top",
+                      horizontal: "center",
+                    }}
+                    transformOrigin={{
+                      vertical: "bottom",
+                      horizontal: "center",
+                    }}
+                  >
+                    <Box sx={{ p: 2, maxWidth: 240 }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 600,
+                        }}
+                        gutterBottom
+                      >
+                        Очистить показания?
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ mb: 1.5, display: "block" }}
+                      >
+                        Введенное значение за этот месяц
+                        будет удалено.
+                      </Typography>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          justifyContent: "flex-end",
+                          gap: 1,
+                        }}
+                      >
+                        <Button
+                          size="small"
+                          color="inherit"
+                          disabled={deleting}
+                          onClick={() =>
+                            setClearAnchorEl(null)
+                          }
+                        >
+                          Отмена
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="contained"
+                          color="error"
+                          disabled={deleting}
+                          onClick={handleConfirmDelete}
+                        >
+                          {deleting ? "..." : "Удалить"}
+                        </Button>
+                      </Box>
+                    </Box>
+                  </Popover>
+                </>
               )}
             </Box>
           </TableCell>

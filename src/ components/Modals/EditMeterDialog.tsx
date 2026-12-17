@@ -1,4 +1,3 @@
-// src/components/Modals/EditMeterDialog.tsx
 import React, { useState, useEffect } from "react";
 import {
   Dialog,
@@ -7,8 +6,12 @@ import {
   DialogActions,
   TextField,
   Button,
+  MenuItem,
 } from "@mui/material";
-import type { Meter } from "../../types/meters";
+import type {
+  Meter,
+  MeterCalcMode,
+} from "../../types/meters";
 import { useStores } from "../../stores/RootStore";
 
 interface Props {
@@ -31,9 +34,13 @@ export const EditMeterDialog = ({
     String(meter.multiplier || 1),
   );
   const [submitting, setSubmitting] = useState(false);
+  const [calcMode, setCalcMode] = useState<MeterCalcMode>(
+    meter.calc_mode || "add",
+  );
 
   // Синхронизируем поля при открытии для другого счетчика
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSerialNumber(meter.serial_number);
     setName(meter.name ?? "");
     setMultiplier(String(meter.multiplier || 1));
@@ -47,6 +54,7 @@ export const EditMeterDialog = ({
         meterId: meter.id,
         serialNumber,
         name,
+        calcMode,
         multiplier:
           meter.type === "electricity"
             ? Number(multiplier) || 1
@@ -109,6 +117,26 @@ export const EditMeterDialog = ({
               }}
             />
           )}
+
+          <TextField
+            select
+            label="Учет в итоговом расходе объекта"
+            fullWidth
+            value={calcMode}
+            onChange={(e) =>
+              setCalcMode(e.target.value as MeterCalcMode)
+            }
+          >
+            <MenuItem value="add">
+              Основной учет (прибавлять к итогу)
+            </MenuItem>
+            <MenuItem value="subtract">
+              Субабонент / арендатор (вычитать из итога)
+            </MenuItem>
+            <MenuItem value="ignore">
+              Справочный / внутренний (не учитывать в итоге)
+            </MenuItem>
+          </TextField>
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>Отмена</Button>

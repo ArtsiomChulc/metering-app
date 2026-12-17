@@ -8,7 +8,10 @@ import {
   MenuItem,
   Button,
 } from "@mui/material";
-import type { MeterType } from "../../types/meters";
+import type {
+  MeterCalcMode,
+  MeterType,
+} from "../../types/meters";
 import { useStores } from "../../stores/RootStore";
 
 interface Props {
@@ -32,6 +35,8 @@ export const AddMeterDialog = ({
   const [initialValue, setInitialValue] = useState("0");
   const [submitting, setSubmitting] = useState(false);
   const [multiplier, setMultiplier] = useState("1");
+  const [calcMode, setCalcMode] =
+    useState<MeterCalcMode>("add");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,6 +130,26 @@ export const AddMeterDialog = ({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
+
+          <TextField
+            select
+            label="Учет в итоговом расходе объекта"
+            fullWidth
+            value={calcMode}
+            onChange={(e) =>
+              setCalcMode(e.target.value as MeterCalcMode)
+            }
+          >
+            <MenuItem value="add">
+              Основной учет (прибавлять к итогу)
+            </MenuItem>
+            <MenuItem value="subtract">
+              Субабонент / арендатор (вычитать из итога)
+            </MenuItem>
+            <MenuItem value="ignore">
+              Справочный / внутренний (не учитывать в итоге)
+            </MenuItem>
+          </TextField>
 
           <TextField
             label="Начальное показание при вводе"

@@ -17,6 +17,7 @@ import { Header } from "./ components/Header/Header";
 import { LocationCard } from "./ components/LocationCard/ LocationCard.tsx";
 import { AddLocationDialog } from "./ components/Modals/AddLocationDialog";
 import { TeamDialog } from "./ components/Modals/TeamDialog";
+import "./App.css";
 
 const App = observer(() => {
   const { authStore, meterStore } = useStores();
