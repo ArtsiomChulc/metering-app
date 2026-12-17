@@ -1,14 +1,14 @@
 import { observer } from "mobx-react-lite";
 import {
   AppBar,
+  Box,
+  Button,
+  Container,
+  IconButton,
+  InputAdornment,
+  TextField,
   Toolbar,
   Typography,
-  Button,
-  TextField,
-  Box,
-  Container,
-  InputAdornment,
-  IconButton,
 } from "@mui/material";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import GroupIcon from "@mui/icons-material/Group";
@@ -16,6 +16,7 @@ import LogoutIcon from "@mui/icons-material/Logout";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
 import { rootStore } from "../../stores/RootStore.ts";
+import PersonIcon from "@mui/icons-material/Person";
 
 interface HeaderProps {
   onOpenAddLocation: () => void;
@@ -43,12 +44,45 @@ export const Header = observer(
             disableGutters
             sx={{ flexWrap: "wrap", gap: 2, py: 1 }}
           >
-            <Typography
-              variant="h6"
-              sx={{ flexGrow: 1, fontWeight: 700 }}
+            <Box
+              sx={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1.5,
+                flexWrap: "wrap",
+                "@media (max-width: 768px)": {
+                  flexDirection: "column",
+                  alignItems: "stretch",
+                  gap: 2,
+                },
+              }}
             >
-              Показания приборов учета
-            </Typography>
+              <Typography
+                variant="h6"
+                sx={{ flexGrow: 1, fontWeight: 700 }}
+              >
+                Показания приборов учета
+              </Typography>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 1.5,
+                }}
+              >
+                <PersonIcon
+                  sx={{ fontSize: 18 }}
+                  color={"info"}
+                />
+                <Typography color={"info"}>
+                  {isOwner ? "admin -- " : ""}
+                  {authStore.session?.user.email}
+                </Typography>
+              </Box>
+            </Box>
 
             <Box
               sx={{
