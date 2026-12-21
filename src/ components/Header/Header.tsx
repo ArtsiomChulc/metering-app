@@ -15,11 +15,12 @@ import GroupIcon from "@mui/icons-material/Group";
 import LogoutIcon from "@mui/icons-material/Logout";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
-import { rootStore } from "../../stores/RootStore.ts";
+import { useStores } from "../../stores/RootStore.ts";
 import PersonIcon from "@mui/icons-material/Person";
 import BoltIcon from "@mui/icons-material/Bolt";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import { exportMetersToExcel } from "../../utils/exportMetersToExcel";
+import { getEmailName } from "../../helpers/getEmailName.ts";
 
 interface HeaderProps {
   onOpenAddLocation: () => void;
@@ -28,7 +29,13 @@ interface HeaderProps {
 
 export const Header = observer(
   ({ onOpenAddLocation, onOpenTeam }: HeaderProps) => {
-    const { authStore, meterStore, isOwner } = rootStore;
+    const {
+      authStore,
+      meterStore,
+      currentUserRole,
+      currentUserEmail,
+      isSuperAdmin,
+    } = useStores();
 
     return (
       <AppBar
@@ -80,9 +87,16 @@ export const Header = observer(
                   sx={{ fontSize: 18 }}
                   color={"info"}
                 />
+                {isSuperAdmin && (
+                  <Typography color={"info"}>
+                    super-admin
+                  </Typography>
+                )}
                 <Typography color={"info"}>
-                  {isOwner ? "admin -- " : ""}
-                  {authStore.session?.user.email}
+                  {currentUserRole === "owner"
+                    ? "admin -- "
+                    : ""}
+                  {getEmailName(currentUserEmail)}
                 </Typography>
               </Box>
             </Box>
@@ -147,7 +161,8 @@ export const Header = observer(
                 slotProps={{ inputLabel: { shrink: true } }}
               />
 
-              {isOwner && (
+              {(currentUserRole === "owner" ||
+                isSuperAdmin) && (
                 <>
                   <Button
                     variant="contained"

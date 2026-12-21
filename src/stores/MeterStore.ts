@@ -8,10 +8,13 @@ import type {
   MeterType,
   OrgMember,
   ReplaceMeterPayload,
+  Organization,
 } from "../types/meters";
 
 export class MeterStore {
   locations: LocationItem[] = [];
+  organizations: Organization[] = [];
+  selectedOrgFilter = "all";
   searchQuery = "";
   members: OrgMember[] = [];
   statusFilter: CompletionFilter = "all";
@@ -89,6 +92,23 @@ export class MeterStore {
     this.statusFilter = filter;
   }
 
+  setOrgFilter(orgId: string) {
+    this.selectedOrgFilter = orgId;
+  }
+
+  async fetchOrganizations() {
+    const { data, error } = await supabase
+      .from("organizations")
+      .select("id, name")
+      .order("name");
+
+    runInAction(() => {
+      if (!error && data) {
+        this.organizations = data as Organization[];
+      }
+    });
+  }
+
   // Загрузка всех ТО, счетчиков и показаний за текущий + предыдущий месяц
   async fetchLocations() {
     this.isLoading = true;
@@ -101,6 +121,8 @@ export class MeterStore {
         id,
         name,
         address,
+        organization_id,
+        organizations ( name ),
         meters (
           id,
           location_id,
@@ -138,7 +160,12 @@ export class MeterStore {
       if (error) {
         this.error = error.message;
       } else if (data) {
-        this.locations = data as LocationItem[];
+        this.locations = data.map((row) => ({
+          ...row,
+          organizations: Array.isArray(row.organizations)
+            ? (row.organizations[0] ?? null)
+            : (row.organizations ?? null),
+        })) as unknown as LocationItem[];
       }
       this.isLoading = false;
     });
@@ -209,11 +236,21 @@ export class MeterStore {
     );
   }
 
+  get orgFilteredLocations(): LocationItem[] {
+    if (this.selectedOrgFilter === "all") {
+      return this.locations;
+    }
+    return this.locations.filter(
+      (loc) =>
+        loc.organization_id === this.selectedOrgFilter,
+    );
+  }
+
   get completionStats() {
     let complete = 0;
     let incomplete = 0;
 
-    for (const loc of this.locations) {
+    for (const loc of this.orgFilteredLocations) {
       if (this.isLocationComplete(loc)) {
         complete++;
       } else {
@@ -222,7 +259,7 @@ export class MeterStore {
     }
 
     return {
-      total: this.locations.length,
+      total: this.orgFilteredLocations.length,
       complete,
       incomplete,
     };
@@ -232,7 +269,7 @@ export class MeterStore {
   get filteredLocations(): LocationItem[] {
     const q = this.searchQuery.trim().toLowerCase();
 
-    return this.locations.filter((loc) => {
+    return this.orgFilteredLocations.filter((loc) => {
       if (
         this.statusFilter === "incomplete" &&
         this.isLocationComplete(loc)
@@ -252,15 +289,19 @@ export class MeterStore {
       const matchAddress = loc.address
         .toLowerCase()
         .includes(q);
+      const matchOrg =
+        loc.organizations?.name.toLowerCase().includes(q) ??
+        false;
       const matchMeter = loc.meters.some(
         (m) =>
           m.serial_number.toLowerCase().includes(q) ||
           (m.name && m.name.toLowerCase().includes(q)),
       );
-      return matchName || matchAddress || matchMeter;
+      return (
+        matchName || matchAddress || matchOrg || matchMeter
+      );
     });
   }
-
   // Сохранение или обновление показаний за выбранный месяц
   async saveReading(
     meterId: string,

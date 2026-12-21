@@ -1,5 +1,6 @@
+// src/stores/RootStore.ts
 import { createContext, useContext } from "react";
-import { reaction, makeAutoObservable } from "mobx";
+import { makeAutoObservable, reaction } from "mobx";
 import { AuthStore } from "./AuthStore";
 import { MeterStore } from "./MeterStore";
 
@@ -12,12 +13,12 @@ export class RootStore {
     this.meterStore = new MeterStore();
     makeAutoObservable(this);
 
-    // Автоматически загружаем данные при успешной авторизации
     reaction(
       () => this.authStore.session,
       (session) => {
         if (session) {
           this.meterStore.fetchLocations();
+          this.meterStore.fetchOrganizations();
           this.meterStore.fetchMembers();
         } else {
           this.meterStore.locations = [];
@@ -29,13 +30,34 @@ export class RootStore {
     );
   }
 
-  get isOwner(): boolean {
-    const userId = this.authStore.session?.user?.id;
-    if (!userId) return false;
-    const currentMember = this.meterStore.members.find(
-      (m) => m.user_id === userId,
+  get isSuperAdmin(): boolean {
+    return (
+      this.authStore.session?.user?.app_metadata?.role ===
+      "super_admin"
     );
-    return currentMember?.role === "owner";
+  }
+
+  // Email текущего авторизованного пользователя
+  get currentUserEmail(): string | null {
+    return this.authStore.session?.user?.email ?? null;
+  }
+
+  // Роль текущего пользователя в организации ('owner' | 'member' | null)
+  get currentUserRole():
+    "super_admin" | "owner" | "member" | null {
+    if (this.isSuperAdmin) return "super_admin";
+
+    const userId = this.authStore.session?.user?.id;
+    const email = this.currentUserEmail?.toLowerCase();
+    if (!userId && !email) return null;
+
+    const member = this.meterStore.members.find(
+      (m) =>
+        (userId && m.user_id === userId) ||
+        (email && m.invited_email.toLowerCase() === email),
+    );
+
+    return member?.role ?? null;
   }
 }
 

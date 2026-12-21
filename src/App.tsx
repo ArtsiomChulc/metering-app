@@ -9,6 +9,8 @@ import {
   Alert,
   ToggleButton,
   ToggleButtonGroup,
+  TextField,
+  MenuItem,
 } from "@mui/material";
 import { useStores } from "./stores/RootStore";
 import type { CompletionFilter } from "./types/meters.ts";
@@ -20,7 +22,8 @@ import { TeamDialog } from "./ components/Modals/TeamDialog";
 import "./App.css";
 
 const App = observer(() => {
-  const { authStore, meterStore } = useStores();
+  const { authStore, meterStore, isSuperAdmin } =
+    useStores();
   const [addLocOpen, setAddLocOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
 
@@ -101,6 +104,31 @@ const App = observer(() => {
                   {meterStore.completionStats.complete})
                 </ToggleButton>
               </ToggleButtonGroup>
+              {isSuperAdmin &&
+                meterStore.organizations.length > 1 && (
+                  <TextField
+                    select
+                    size="small"
+                    label="Организация"
+                    value={meterStore.selectedOrgFilter}
+                    onChange={(e) =>
+                      meterStore.setOrgFilter(
+                        e.target.value,
+                      )
+                    }
+                    sx={{ minWidth: 220, bgcolor: "#fff" }}
+                  >
+                    <MenuItem value="all">
+                      Все организации (
+                      {meterStore.organizations.length})
+                    </MenuItem>
+                    {meterStore.organizations.map((org) => (
+                      <MenuItem key={org.id} value={org.id}>
+                        {org.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
             </Box>
           )}
 

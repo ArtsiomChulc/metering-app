@@ -14,10 +14,17 @@ export interface Meter {
   readings: Reading[];
 }
 
-export interface LocationItem {
+export interface Organization {
   id: string;
   name: string;
+}
+
+export interface LocationItem {
+  id: string;
+  organization_id: string;
+  name: string;
   address: string;
+  organizations?: { name: string } | null;
   meters: Meter[];
 }
 
@@ -36,7 +43,7 @@ export interface OrgMember {
   organization_id: string;
   user_id: string | null;
   invited_email: string;
-  role: "owner" | "member";
+  role: "owner" | "member" | "super_admin";
 }
 
 export interface Reading {

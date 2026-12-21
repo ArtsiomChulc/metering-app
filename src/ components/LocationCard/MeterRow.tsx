@@ -23,6 +23,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import type { Meter, MeterType } from "../../types/meters";
 import ClearIcon from "@mui/icons-material/Clear";
 import { useStores } from "../../stores/RootStore";
+import { getEmailName } from "../../helpers/getEmailName.ts";
 
 const METER_META: Record<
   MeterType,
@@ -89,14 +90,17 @@ export const MeterRow = observer(
       action: "clearReading" | "deleteMeter";
     } | null>(null);
     const [processing, setProcessing] = useState(false);
-    const { meterStore, isOwner } = useStores();
+    const { meterStore, currentUserRole, isSuperAdmin } =
+      useStores();
     const currentMonth = meterStore.selectedMonth;
     const currentReading = meter.readings.find(
       (r) => r.period_month === currentMonth,
     );
 
     const isLockedForMember =
-      !isOwner && Boolean(currentReading);
+      !isSuperAdmin &&
+      currentUserRole != "owner" &&
+      Boolean(currentReading);
     const meta = METER_META[meter.type];
     const numericPrev = Number(draft.prevVal);
     const numericCurr = Number(draft.currVal);
@@ -216,7 +220,9 @@ export const MeterRow = observer(
             type="number"
             size="small"
             value={draft.prevVal}
-            disabled={!isOwner}
+            disabled={
+              !isSuperAdmin && currentUserRole != "owner"
+            }
             onChange={(e) =>
               onDraftChange(
                 meter.id,
@@ -281,11 +287,9 @@ export const MeterRow = observer(
                   variant="caption"
                   sx={{ maxWidth: 160, flexWrap: "nowrap" }}
                 >
-                  {
-                    currentReading.updated_by_email.split(
-                      "@",
-                    )[0]
-                  }{" "}
+                  {getEmailName(
+                    currentReading.updated_by_email,
+                  )}{" "}
                   •{" "}
                   {formatAuditDate(
                     currentReading.updated_at,
@@ -296,7 +300,7 @@ export const MeterRow = observer(
           )}
         </TableCell>
 
-        {isOwner && (
+        {(currentUserRole === "owner" || isSuperAdmin) && (
           // 3. В ячейке действий (<TableCell align="right">) разместите кнопки и общий Popover:
           <TableCell align="right">
             <Box

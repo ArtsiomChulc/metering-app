@@ -35,7 +35,8 @@ interface LocationCardProps {
 
 export const LocationCard = observer(
   ({ location }: LocationCardProps) => {
-    const { meterStore, isOwner } = useStores();
+    const { meterStore, currentUserRole, isSuperAdmin } =
+      useStores();
     const isComplete =
       meterStore.isLocationComplete(location);
     const [addMeterOpen, setAddMeterOpen] = useState(false);
@@ -148,7 +149,7 @@ export const LocationCard = observer(
       try {
         await meterStore.saveReadingsBatch(
           itemsToSave,
-          isOwner,
+          currentUserRole === "owner",
         );
       } finally {
         setSaving(false);
@@ -200,6 +201,15 @@ export const LocationCard = observer(
               >
                 {location.name}
               </Typography>
+              {isSuperAdmin &&
+                location.organizations?.name && (
+                  <Chip
+                    label={location.organizations.name}
+                    size="small"
+                    color="secondary"
+                    variant="outlined"
+                  />
+                )}
               {visibleMeters.length > 0 && (
                 <Chip
                   label={
@@ -247,7 +257,8 @@ export const LocationCard = observer(
             </Box>
           }
           action={
-            isOwner && (
+            (currentUserRole === "owner" ||
+              isSuperAdmin) && (
               <Button
                 size="small"
                 variant="outlined"

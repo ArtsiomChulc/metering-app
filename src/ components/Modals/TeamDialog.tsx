@@ -26,7 +26,7 @@ interface Props {
 
 export const TeamDialog = observer(
   ({ open, onClose }: Props) => {
-    const { meterStore } = useStores();
+    const { meterStore, isSuperAdmin } = useStores();
     const [email, setEmail] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
@@ -92,7 +92,7 @@ export const TeamDialog = observer(
               <ListItem
                 key={m.id}
                 secondaryAction={
-                  m.role !== "owner" && (
+                  isSuperAdmin && (
                     <IconButton
                       edge="end"
                       size="small"
@@ -117,10 +117,15 @@ export const TeamDialog = observer(
                   size="small"
                   label={
                     m.role === "owner"
-                      ? "Админ"
-                      : "Сотрудник"
+                      ? "admin"
+                      : "сотрудник"
                   }
-                  sx={{ mr: m.role !== "owner" ? 1 : 0 }}
+                  sx={{
+                    mr:
+                      m.role !== "owner" && !isSuperAdmin
+                        ? 1
+                        : 0,
+                  }}
                 />
               </ListItem>
             ))}
