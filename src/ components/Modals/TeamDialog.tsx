@@ -1,23 +1,28 @@
 // src/components/Modals/TeamDialog.tsx
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
   Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
   List,
   ListItem,
   ListItemText,
-  IconButton,
-  Chip,
-  Box,
-  Alert,
+  TextField,
   Typography,
-  Divider,
 } from "@mui/material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import HelpOutlinedIcon from "@mui/icons-material/HelpOutlined";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import CheckIcon from "@mui/icons-material/Check";
@@ -180,6 +185,110 @@ export const TeamDialog = observer(
               <Divider sx={{ mt: 1.5 }} />
             </Box>
           )}
+
+          <Accordion
+            variant="outlined"
+            sx={{
+              mb: 2,
+              bgcolor: "grey.50",
+              borderRadius: 1,
+              "&:before": { display: "none" },
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<ExpandMoreIcon />}
+            >
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                }}
+              >
+                <HelpOutlinedIcon
+                  fontSize="small"
+                  color="primary"
+                />
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontWeight: 600,
+                  }}
+                >
+                  Инструкция: как добавить сотрудника или
+                  новую организацию
+                </Typography>
+              </Box>
+            </AccordionSummary>
+            <AccordionDetails sx={{ pt: 0 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontWeight: 600,
+                }}
+                gutterBottom
+              >
+                1. Добавление сотрудника в текущую
+                организацию:
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                component="div"
+                sx={{ mb: 1.5, pl: 1.5 }}
+              >
+                <strong
+                  style={{
+                    color: "red",
+                    display: "block",
+                    border: "1px solid red",
+                    padding: "12px",
+                    borderRadius: 4,
+                    marginBottom: "12px",
+                  }}
+                >
+                  Убедитесь, что вы выбрали конкретную
+                  организацию (для супер-админа)
+                </strong>
+                • <strong>Шаг 1:</strong> Введите email
+                сотрудника в поле ниже и нажмите
+                «Пригласить» (появится статус{" "}
+                <em>«Ожидает регистрации»</em>).
+                <br />• <strong>Шаг 2:</strong> Передайте
+                сотруднику ссылку на сайт. Он должен открыть
+                вкладку <strong>«Регистрация»</strong> и
+                создать аккаунт с этим же email.
+                <br />• <strong>Шаг 3:</strong> После входа
+                сотрудник автоматически увидит все торговые
+                объекты этой организации.
+              </Typography>
+
+              <Typography
+                variant="body2"
+                sx={{
+                  fontWeight: 600,
+                }}
+                gutterBottom
+              >
+                2. Регистрация отдельного администратора
+                (новая организация):
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                component="div"
+                sx={{ pl: 1.5 }}
+              >
+                • Если человек регистрируется самостоятельно{" "}
+                <strong>
+                  без предварительного приглашения
+                </strong>
+                , система автоматически создает для него
+                новую пустую организацию и назначает его её
+                администратором.
+              </Typography>
+            </AccordionDetails>
+          </Accordion>
 
           {/* Форма приглашения */}
           {isSuperAdmin &&
