@@ -61,13 +61,18 @@ export class MeterStore {
 
   async inviteEmployee(email: string) {
     if (!this.currentOrgId) await this.fetchMembers();
-    if (!this.currentOrgId)
-      throw new Error("Организация не найдена");
+
+    const targetOrgId = this.targetOrgIdForInvite;
+    if (!targetOrgId) {
+      throw new Error(
+        "Выберите конкретную организацию перед приглашением",
+      );
+    }
 
     const { error } = await supabase
       .from("organization_members")
       .insert({
-        organization_id: this.currentOrgId,
+        organization_id: targetOrgId,
         invited_email: email.trim().toLowerCase(),
         role: "member",
       });
@@ -320,26 +325,26 @@ export class MeterStore {
     });
   }
   // Сохранение или обновление показаний за выбранный месяц
-  async saveReading(
-    meterId: string,
-    previousValue: number,
-    currentValue: number,
-  ) {
-    const { error } = await supabase
-      .from("readings")
-      .upsert(
-        {
-          meter_id: meterId,
-          period_month: this.selectedMonth,
-          previous_value: previousValue,
-          current_value: currentValue,
-        },
-        { onConflict: "meter_id,period_month" },
-      );
-
-    if (error) throw error;
-    await this.fetchLocations();
-  }
+  // async saveReading(
+  //   meterId: string,
+  //   previousValue: number,
+  //   currentValue: number,
+  // ) {
+  //   const { error } = await supabase
+  //     .from("readings")
+  //     .upsert(
+  //       {
+  //         meter_id: meterId,
+  //         period_month: this.selectedMonth,
+  //         previous_value: previousValue,
+  //         current_value: currentValue,
+  //       },
+  //       { onConflict: "meter_id,period_month" },
+  //     );
+  //
+  //   if (error) throw error;
+  //   await this.fetchLocations();
+  // }
 
   // Создание нового торгового объекта
   async addLocation(
@@ -630,5 +635,42 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchLocations();
+  }
+
+  async renameOrganization(
+    organizationId: string,
+    newName: string,
+  ) {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+
+    const { error } = await supabase
+      .from("organizations")
+      .update({ name: trimmed })
+      .eq("id", organizationId);
+
+    if (error) throw error;
+
+    await Promise.all([
+      this.fetchOrganizations(),
+      this.fetchLocations(),
+    ]);
+  }
+
+  get filteredMembers(): OrgMember[] {
+    if (this.selectedOrgFilter === "all") {
+      return this.members;
+    }
+    return this.members.filter(
+      (m) => m.organization_id === this.selectedOrgFilter,
+    );
+  }
+
+  // ID организации для приглашения сотрудника и переименования
+  get targetOrgIdForInvite(): string | null {
+    if (this.selectedOrgFilter !== "all") {
+      return this.selectedOrgFilter;
+    }
+    return this.currentOrgId;
   }
 }
