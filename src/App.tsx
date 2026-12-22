@@ -11,6 +11,7 @@ import {
   ToggleButtonGroup,
   TextField,
   MenuItem,
+  Snackbar,
 } from "@mui/material";
 import { useStores } from "./stores/RootStore";
 import type { CompletionFilter } from "./types/meters.ts";
@@ -178,6 +179,24 @@ const App = observer(() => {
         open={teamOpen}
         onClose={() => setTeamOpen(false)}
       />
+      <Snackbar
+        open={meterStore.notification.open}
+        autoHideDuration={3500}
+        onClose={() => meterStore.closeNotification()}
+        anchorOrigin={{
+          vertical: "top",
+          horizontal: "center",
+        }}
+      >
+        <Alert
+          onClose={() => meterStore.closeNotification()}
+          severity={meterStore.notification.severity}
+          variant="filled"
+          sx={{ width: "100%" }}
+        >
+          {meterStore.notification.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 });

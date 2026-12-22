@@ -64,3 +64,9 @@ export type CompletionFilter =
   "all" | "incomplete" | "complete";
 
 export type MeterCalcMode = "add" | "subtract" | "ignore";
+
+export interface SnackbarNotification {
+  open: boolean;
+  message: string;
+  severity: "success" | "error" | "info";
+}

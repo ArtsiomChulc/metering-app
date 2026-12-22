@@ -9,6 +9,7 @@ import type {
   OrgMember,
   ReplaceMeterPayload,
   Organization,
+  SnackbarNotification,
 } from "../types/meters";
 
 export class MeterStore {
@@ -24,6 +25,11 @@ export class MeterStore {
   selectedMonth: string =
     new Date().toISOString().slice(0, 7) + "-01"; // 'YYYY-MM-01'
   isLoading = false;
+  notification: SnackbarNotification = {
+    open: false,
+    message: "",
+    severity: "success",
+  };
   error: string | null = null;
 
   constructor() {
@@ -79,6 +85,9 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchMembers();
+    this.showNotification(
+      `Приглашение для ${email.trim().toLowerCase()} добавлено`,
+    );
   }
 
   async removeMember(memberId: string) {
@@ -324,27 +333,6 @@ export class MeterStore {
       );
     });
   }
-  // Сохранение или обновление показаний за выбранный месяц
-  // async saveReading(
-  //   meterId: string,
-  //   previousValue: number,
-  //   currentValue: number,
-  // ) {
-  //   const { error } = await supabase
-  //     .from("readings")
-  //     .upsert(
-  //       {
-  //         meter_id: meterId,
-  //         period_month: this.selectedMonth,
-  //         previous_value: previousValue,
-  //         current_value: currentValue,
-  //       },
-  //       { onConflict: "meter_id,period_month" },
-  //     );
-  //
-  //   if (error) throw error;
-  //   await this.fetchLocations();
-  // }
 
   // Создание нового торгового объекта
   async addLocation(
@@ -371,6 +359,9 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchLocations();
+    this.showNotification(
+      `Торговый объект «${name.trim()}» добавлен`,
+    );
   }
 
   async updateLocation(
@@ -388,6 +379,9 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchLocations();
+    this.showNotification(
+      "Данные торгового объекта обновлены",
+    );
   }
 
   // Удаление торгового объекта (все счетчики и показания удалятся каскадно)
@@ -399,6 +393,7 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchLocations();
+    this.showNotification("Торговый объект удален", "info");
   }
 
   // Добавление нового счетчика к существующему ТО
@@ -443,6 +438,9 @@ export class MeterStore {
     }
 
     await this.fetchLocations();
+    this.showNotification(
+      `Счетчик №${params.serialNumber.trim()} добавлен`,
+    );
   }
 
   // async updateMeterMultiplier(
@@ -520,6 +518,7 @@ export class MeterStore {
     }
 
     await this.fetchLocations();
+    this.showNotification("Параметры счетчика обновлены");
   }
 
   async saveReadingsBatch(
@@ -548,6 +547,7 @@ export class MeterStore {
     const { error } = query;
     if (error) throw error;
     await this.fetchLocations();
+    this.showNotification("Показания успешно сохранены");
   }
 
   // Замена или снятие на поверку (закрывает старый + создает новый в текущем месяце)
@@ -614,6 +614,9 @@ export class MeterStore {
     if (newReadErr) throw newReadErr;
 
     await this.fetchLocations();
+    this.showNotification(
+      `Оформлена замена прибора на №${newSerialNumber.trim()}`,
+    );
   }
 
   async deleteMeter(meterId: string) {
@@ -624,6 +627,7 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchLocations();
+    this.showNotification("Счетчик удален", "info");
   }
 
   async deleteReading(meterId: string) {
@@ -635,6 +639,10 @@ export class MeterStore {
 
     if (error) throw error;
     await this.fetchLocations();
+    this.showNotification(
+      "Показания за месяц очищены",
+      "info",
+    );
   }
 
   async renameOrganization(
@@ -655,6 +663,9 @@ export class MeterStore {
       this.fetchOrganizations(),
       this.fetchLocations(),
     ]);
+    this.showNotification(
+      `Организация переименована в «${trimmed}»`,
+    );
   }
 
   get filteredMembers(): OrgMember[] {
@@ -672,5 +683,20 @@ export class MeterStore {
       return this.selectedOrgFilter;
     }
     return this.currentOrgId;
+  }
+
+  showNotification(
+    message: string,
+    severity: "success" | "error" | "info" = "success",
+  ) {
+    this.notification = {
+      open: true,
+      message,
+      severity,
+    };
+  }
+
+  closeNotification() {
+    this.notification.open = false;
   }
 }
