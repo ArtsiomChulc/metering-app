@@ -13,6 +13,7 @@ import {
   MenuItem,
   Snackbar,
 } from "@mui/material";
+import Skeleton from "@mui/material/Skeleton";
 import { useStores } from "./stores/RootStore";
 import type { CompletionFilter } from "./types/meters.ts";
 import { LoginForm } from "./ components/Login/LoginForm";
@@ -136,12 +137,19 @@ const App = observer(() => {
         {meterStore.isLoading ? (
           <Box
             sx={{
-              display: "flex",
-              justifyContent: "center",
-              py: 6,
+              width: "100%",
+              py: 2,
             }}
           >
-            <CircularProgress />
+            <Skeleton animation="wave" />
+            <Skeleton animation="wave" />
+            <Skeleton
+              sx={{ height: 90 }}
+              animation="wave"
+              variant="rectangular"
+            />
+            <Skeleton animation="wave" />
+            <Skeleton animation="wave" />
           </Box>
         ) : meterStore.locations.length === 0 ? (
           <Typography
