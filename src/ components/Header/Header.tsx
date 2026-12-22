@@ -21,6 +21,8 @@ import BoltIcon from "@mui/icons-material/Bolt";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import { exportMetersToExcel } from "../../utils/exportMetersToExcel";
 import { getEmailName } from "../../helpers/getEmailName.ts";
+import { useState } from "react";
+import { LogOutDialog } from "../Modals/LogOutDialog.tsx";
 
 interface HeaderProps {
   onOpenAddLocation: () => void;
@@ -36,6 +38,13 @@ export const Header = observer(
       currentUserEmail,
       isSuperAdmin,
     } = useStores();
+
+    const [showDialog, setShowDialog] = useState(false);
+
+    const handleLogOut = async () => {
+      await authStore.signOut();
+      setShowDialog(false);
+    };
 
     return (
       <AppBar
@@ -224,13 +233,18 @@ export const Header = observer(
                 variant="outlined"
                 color="inherit"
                 startIcon={<LogoutIcon />}
-                onClick={() => authStore.signOut()}
+                onClick={() => setShowDialog(true)}
               >
                 Выйти
               </Button>
             </Box>
           </Toolbar>
         </Container>
+        <LogOutDialog
+          open={showDialog}
+          onClose={() => setShowDialog(false)}
+          logOut={handleLogOut}
+        />
       </AppBar>
     );
   },
