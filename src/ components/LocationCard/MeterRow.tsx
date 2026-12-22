@@ -301,7 +301,6 @@ export const MeterRow = observer(
         </TableCell>
 
         {(currentUserRole === "owner" || isSuperAdmin) && (
-          // 3. В ячейке действий (<TableCell align="right">) разместите кнопки и общий Popover:
           <TableCell align="right">
             <Box
               sx={{

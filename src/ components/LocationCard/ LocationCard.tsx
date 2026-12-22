@@ -295,17 +295,17 @@ export const LocationCard = observer(
                 gap: 0.5,
               }}
             >
-              {isSuperAdmin ||
-                (currentUserRole === "owner" && (
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    startIcon={<AddIcon />}
-                    onClick={() => setAddMeterOpen(true)}
-                  >
-                    Добавить счетчик
-                  </Button>
-                ))}
+              {(isSuperAdmin ||
+                currentUserRole === "owner") && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<AddIcon />}
+                  onClick={() => setAddMeterOpen(true)}
+                >
+                  Добавить счетчик
+                </Button>
+              )}
 
               {isSuperAdmin && (
                 <Tooltip title="Действия с объектом">
@@ -385,9 +385,12 @@ export const LocationCard = observer(
                       <TableCell>Предыдущее</TableCell>
                       <TableCell>Настоящее</TableCell>
                       <TableCell>Расход</TableCell>
-                      <TableCell align="right">
-                        Параметры
-                      </TableCell>
+                      {currentUserRole === "owner" ||
+                        (isSuperAdmin && (
+                          <TableCell align="right">
+                            Параметры
+                          </TableCell>
+                        ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
