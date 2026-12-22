@@ -74,7 +74,9 @@ export const EditMeterDialog = ({
       maxWidth="xs"
     >
       <form onSubmit={handleSubmit}>
-        <DialogTitle>Редактировать прибор</DialogTitle>
+        <DialogTitle color={"textSecondary"}>
+          Редактировать прибор
+        </DialogTitle>
         <DialogContent
           sx={{
             display: "flex",

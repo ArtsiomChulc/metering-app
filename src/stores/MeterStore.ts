@@ -17,6 +17,8 @@ export class MeterStore {
   selectedOrgFilter = "all";
   searchQuery = "";
   members: OrgMember[] = [];
+  superAdmins: Array<{ user_id: string; email: string }> =
+    [];
   statusFilter: CompletionFilter = "all";
   currentOrgId: string | null = null;
   selectedMonth: string =
@@ -29,15 +31,30 @@ export class MeterStore {
   }
 
   async fetchMembers() {
-    const { data, error } = await supabase
-      .from("organization_members")
-      .select("*")
-      .order("created_at", { ascending: true });
+    const [
+      { data: membersData, error: membersErr },
+      { data: adminsData },
+    ] = await Promise.all([
+      supabase
+        .from("organization_members")
+        .select("*")
+        .order("created_at", { ascending: true }),
+      supabase.rpc("get_super_admins"),
+    ]);
 
     runInAction(() => {
-      if (!error && data && data.length > 0) {
-        this.members = data as OrgMember[];
-        this.currentOrgId = data[0].organization_id;
+      if (!membersErr && membersData) {
+        this.members = membersData as OrgMember[];
+        if (membersData.length > 0) {
+          this.currentOrgId =
+            membersData[0].organization_id;
+        }
+      }
+      if (adminsData) {
+        this.superAdmins = adminsData as Array<{
+          user_id: string;
+          email: string;
+        }>;
       }
     });
   }
@@ -325,13 +342,55 @@ export class MeterStore {
   }
 
   // Создание нового торгового объекта
-  async addLocation(name: string, address: string) {
+  async addLocation(
+    name: string,
+    address: string,
+    organizationId?: string,
+  ) {
+    const payload: {
+      name: string;
+      address: string;
+      organization_id?: string;
+    } = {
+      name: name.trim(),
+      address: address.trim(),
+    };
+
+    if (organizationId) {
+      payload.organization_id = organizationId;
+    }
+
     const { error } = await supabase
       .from("locations")
-      .insert({
+      .insert(payload);
+
+    if (error) throw error;
+    await this.fetchLocations();
+  }
+
+  async updateLocation(
+    locationId: string,
+    name: string,
+    address: string,
+  ) {
+    const { error } = await supabase
+      .from("locations")
+      .update({
         name: name.trim(),
         address: address.trim(),
-      });
+      })
+      .eq("id", locationId);
+
+    if (error) throw error;
+    await this.fetchLocations();
+  }
+
+  // Удаление торгового объекта (все счетчики и показания удалятся каскадно)
+  async deleteLocation(locationId: string) {
+    const { error } = await supabase
+      .from("locations")
+      .delete()
+      .eq("id", locationId);
 
     if (error) throw error;
     await this.fetchLocations();

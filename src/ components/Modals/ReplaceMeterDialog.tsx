@@ -64,7 +64,7 @@ export const ReplaceMeterDialog = ({
       maxWidth="xs"
     >
       <form onSubmit={handleSubmit}>
-        <DialogTitle>
+        <DialogTitle color={"textSecondary"}>
           Замена прибора №{meter.serial_number}
         </DialogTitle>
         <DialogContent

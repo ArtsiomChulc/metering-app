@@ -69,7 +69,7 @@ export const AddMeterDialog = ({
       maxWidth="xs"
     >
       <form onSubmit={handleSubmit}>
-        <DialogTitle>
+        <DialogTitle color={"textSecondary"}>
           Добавить счетчик ({locationName})
         </DialogTitle>
         <DialogContent

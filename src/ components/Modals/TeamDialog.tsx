@@ -26,7 +26,7 @@ interface Props {
 
 export const TeamDialog = observer(
   ({ open, onClose }: Props) => {
-    const { meterStore, isSuperAdmin } = useStores();
+    const { meterStore } = useStores();
     const [email, setEmail] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
@@ -54,14 +54,27 @@ export const TeamDialog = observer(
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle>
+        <DialogTitle
+          color={"textSecondary"}
+          align={"center"}
+        >
           Доступ сотрудников к объектам
         </DialogTitle>
         <DialogContent>
           <Box
             component="form"
             onSubmit={handleInvite}
-            sx={{ display: "flex", gap: 1, mt: 1, mb: 2 }}
+            sx={{
+              display: "flex",
+              gap: 1,
+              mt: 1,
+              mb: 2,
+              "@media (max-width: 768px)": {
+                flexDirection: "column",
+                alignItems: "stretch",
+                gap: 2,
+              },
+            }}
           >
             <TextField
               label="Email сотрудника"
@@ -76,6 +89,9 @@ export const TeamDialog = observer(
               type="submit"
               variant="contained"
               disabled={submitting}
+              sx={{
+                p: "0 16px",
+              }}
             >
               Пригласить
             </Button>
@@ -88,47 +104,100 @@ export const TeamDialog = observer(
           )}
 
           <List dense>
-            {meterStore.members.map((m) => (
-              <ListItem
-                key={m.id}
-                secondaryAction={
-                  isSuperAdmin && (
-                    <IconButton
-                      edge="end"
-                      size="small"
-                      onClick={() =>
-                        meterStore.removeMember(m.id)
-                      }
-                    >
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  )
-                }
-              >
-                <ListItemText
-                  primary={m.invited_email}
-                  secondary={
-                    m.user_id
-                      ? "Активен"
-                      : "Ожидает регистрации по этому email"
-                  }
-                />
-                <Chip
-                  size="small"
-                  label={
-                    m.role === "owner"
-                      ? "admin"
-                      : "сотрудник"
-                  }
+            {meterStore.superAdmins
+              .filter(
+                (sa) =>
+                  !meterStore.members.some(
+                    (m) =>
+                      m.invited_email.toLowerCase() ===
+                      sa.email.toLowerCase(),
+                  ),
+              )
+              .map((sa) => (
+                <ListItem key={`sa-${sa.user_id}`}>
+                  <ListItemText
+                    primary={sa.email}
+                    secondary="Глобальный доступ ко всем организациям"
+                  />
+                  <Chip
+                    size="small"
+                    color="secondary"
+                    label="Супер-админ"
+                  />
+                </ListItem>
+              ))}
+
+            {meterStore.members.map((m) => {
+              const isSuper = meterStore.superAdmins.some(
+                (sa) =>
+                  sa.email.toLowerCase() ===
+                  m.invited_email.toLowerCase(),
+              );
+
+              return (
+                <ListItem
+                  key={m.id}
                   sx={{
-                    mr:
-                      m.role !== "owner" && !isSuperAdmin
-                        ? 1
-                        : 0,
+                    "@media (max-width: 768px)": {
+                      flexDirection: "column",
+                      alignItems: "stretch",
+                      gap: 1.5,
+                      p: "12px",
+                      border: "3px solid gray",
+                      borderRadius: 4,
+                      mb: 1,
+                    },
                   }}
-                />
-              </ListItem>
-            ))}
+                  secondaryAction={
+                    !isSuper && (
+                      <IconButton
+                        edge="end"
+                        size="small"
+                        onClick={() =>
+                          meterStore.removeMember(m.id)
+                        }
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    )
+                  }
+                >
+                  <ListItemText
+                    primary={m.invited_email}
+                    secondary={
+                      isSuper
+                        ? "Глобальный доступ ко всем организациям"
+                        : m.user_id
+                          ? "Активен"
+                          : "Ожидает регистрации по этому email"
+                    }
+                  />
+                  <Chip
+                    size="small"
+                    color={
+                      isSuper
+                        ? "secondary"
+                        : m.role === "owner"
+                          ? "primary"
+                          : "default"
+                    }
+                    label={
+                      isSuper
+                        ? "Супер-админ"
+                        : m.role === "owner"
+                          ? "Админ"
+                          : "Сотрудник"
+                    }
+                    sx={{
+                      mr:
+                        !isSuper && m.role !== "owner"
+                          ? 1
+                          : 0,
+                    }}
+                  />
+                </ListItem>
+              );
+            })}
           </List>
         </DialogContent>
         <DialogActions>

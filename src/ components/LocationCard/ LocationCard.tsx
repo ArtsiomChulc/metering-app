@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import {
+  IconButton,
   Card,
   CardHeader,
   CardContent,
@@ -15,10 +16,23 @@ import {
   Box,
   Chip,
   Divider,
+  DialogActions,
+  Dialog,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Menu,
+  MenuItem,
+  ListItemText,
+  ListItemIcon,
+  Tooltip,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import SaveIcon from "@mui/icons-material/Save";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import type {
   LocationItem,
   Meter,
@@ -28,6 +42,7 @@ import { MeterRow, type DraftReading } from "./MeterRow";
 import { AddMeterDialog } from "../Modals/AddMeterDialog";
 import { ReplaceMeterDialog } from "../Modals/ReplaceMeterDialog";
 import { EditMeterDialog } from "../Modals/EditMeterDialog";
+import { EditLocationDialog } from "../Modals/EditLocationDialog";
 
 interface LocationCardProps {
   location: LocationItem;
@@ -47,6 +62,22 @@ export const LocationCard = observer(
     const [editTarget, setEditTarget] =
       useState<Meter | null>(null);
     const [saving, setSaving] = useState(false);
+    const [menuAnchorEl, setMenuAnchorEl] =
+      useState<HTMLElement | null>(null);
+    const [editLocOpen, setEditLocOpen] = useState(false);
+    const [deleteLocOpen, setDeleteLocOpen] =
+      useState(false);
+    const [deletingLoc, setDeletingLoc] = useState(false);
+
+    const handleDeleteLocation = async () => {
+      setDeletingLoc(true);
+      try {
+        await meterStore.deleteLocation(location.id);
+        setDeleteLocOpen(false);
+      } finally {
+        setDeletingLoc(false);
+      }
+    };
 
     const visibleMeters = location.meters.filter((m) =>
       meterStore.isMeterVisibleInSelectedMonth(m),
@@ -257,8 +288,13 @@ export const LocationCard = observer(
             </Box>
           }
           action={
-            (currentUserRole === "owner" ||
-              isSuperAdmin) && (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 0.5,
+              }}
+            >
               <Button
                 size="small"
                 variant="outlined"
@@ -267,7 +303,57 @@ export const LocationCard = observer(
               >
                 Добавить счетчик
               </Button>
-            )
+
+              {isSuperAdmin && (
+                <Tooltip title="Действия с объектом">
+                  <IconButton
+                    size="small"
+                    onClick={(e) =>
+                      setMenuAnchorEl(e.currentTarget)
+                    }
+                    aria-label="Действия с объектом"
+                  >
+                    <MoreVertIcon />
+                  </IconButton>
+                </Tooltip>
+              )}
+
+              <Menu
+                anchorEl={menuAnchorEl}
+                open={Boolean(menuAnchorEl)}
+                onClose={() => setMenuAnchorEl(null)}
+              >
+                <MenuItem
+                  onClick={() => {
+                    setMenuAnchorEl(null);
+                    setEditLocOpen(true);
+                  }}
+                >
+                  <ListItemIcon>
+                    <EditIcon fontSize="small" />
+                  </ListItemIcon>
+                  <ListItemText>
+                    Редактировать ТО
+                  </ListItemText>
+                </MenuItem>
+
+                <MenuItem
+                  onClick={() => {
+                    setMenuAnchorEl(null);
+                    setDeleteLocOpen(true);
+                  }}
+                  sx={{ color: "error.main" }}
+                >
+                  <ListItemIcon>
+                    <DeleteIcon
+                      fontSize="small"
+                      color="error"
+                    />
+                  </ListItemIcon>
+                  <ListItemText>Удалить ТО</ListItemText>
+                </MenuItem>
+              </Menu>
+            </Box>
           }
         />
 
@@ -428,6 +514,54 @@ export const LocationCard = observer(
           locationName={location.name}
           onClose={() => setAddMeterOpen(false)}
         />
+
+        {isSuperAdmin && (
+          <EditLocationDialog
+            open={editLocOpen}
+            location={location}
+            onClose={() => setEditLocOpen(false)}
+          />
+        )}
+
+        <Dialog
+          open={deleteLocOpen}
+          onClose={() =>
+            !deletingLoc && setDeleteLocOpen(false)
+          }
+          maxWidth="xs"
+          fullWidth
+        >
+          <DialogTitle>
+            Удалить торговый объект?
+          </DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Вы действительно хотите удалить{" "}
+              <strong>{location.name}</strong> (
+              {location.address})? Все привязанные счетчики
+              и история показаний по этому объекту будут
+              удалены безвозвратно.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              onClick={() => setDeleteLocOpen(false)}
+              disabled={deletingLoc}
+            >
+              Отмена
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={handleDeleteLocation}
+              disabled={deletingLoc}
+            >
+              {deletingLoc
+                ? "Удаление..."
+                : "Удалить объект"}
+            </Button>
+          </DialogActions>
+        </Dialog>
 
         {replaceTarget && (
           <ReplaceMeterDialog
