@@ -13,6 +13,7 @@ import {
   MenuItem,
   Snackbar,
 } from "@mui/material";
+import { ScrollToTop } from "./ components/ScrollToTop/ScrollToTop";
 import Skeleton from "@mui/material/Skeleton";
 import { useStores } from "./stores/RootStore";
 import type { CompletionFilter } from "./types/meters.ts";
@@ -187,6 +188,7 @@ const App = observer(() => {
         open={teamOpen}
         onClose={() => setTeamOpen(false)}
       />
+      <ScrollToTop />
       <Snackbar
         open={meterStore.notification.open}
         autoHideDuration={3500}
