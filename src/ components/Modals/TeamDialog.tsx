@@ -1,4 +1,3 @@
-// src/components/Modals/TeamDialog.tsx
 import React, { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -21,6 +20,8 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { Tooltip } from "@mui/material";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import HelpOutlinedIcon from "@mui/icons-material/HelpOutlined";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -36,7 +37,12 @@ interface Props {
 
 export const TeamDialog = observer(
   ({ open, onClose }: Props) => {
-    const { meterStore, isSuperAdmin } = useStores();
+    const {
+      meterStore,
+      isSuperAdmin,
+      authStore,
+      currentUserRole,
+    } = useStores();
     const [email, setEmail] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
@@ -46,6 +52,15 @@ export const TeamDialog = observer(
     const activeOrg = meterStore.organizations.find(
       (o) => o.id === activeOrgId,
     );
+
+    const canManageRoles =
+      isSuperAdmin || currentUserRole === "owner";
+    const currentUserId = authStore.session?.user?.id;
+    const currentUserEmail =
+      authStore.session?.user?.email?.toLowerCase();
+
+    const [updatingMemberId, setUpdatingMemberId] =
+      useState<string | null>(null);
 
     const [isEditingName, setIsEditingName] =
       useState(false);
@@ -78,6 +93,28 @@ export const TeamDialog = observer(
     };
 
     const canInvite = Boolean(activeOrgId);
+
+    const handleToggleRole = async (
+      memberId: string,
+      currentRole: "owner" | "member",
+    ) => {
+      const nextRole =
+        currentRole === "owner" ? "member" : "owner";
+      setUpdatingMemberId(memberId);
+      setError(null);
+      try {
+        await meterStore.updateMemberRole(
+          memberId,
+          nextRole,
+        );
+      } catch {
+        setError(
+          "Не удалось изменить роль сотрудника (недостаточно прав)",
+        );
+      } finally {
+        setUpdatingMemberId(null);
+      }
+    };
 
     const handleInvite = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -392,12 +429,22 @@ export const TeamDialog = observer(
                   m.invited_email.toLowerCase(),
               );
 
+              const isSelf =
+                (currentUserId &&
+                  m.user_id === currentUserId) ||
+                (currentUserEmail &&
+                  m.invited_email.toLowerCase() ===
+                    currentUserEmail);
+
               const memberOrgName =
                 meterStore.selectedOrgFilter === "all"
                   ? meterStore.organizations.find(
                       (o) => o.id === m.organization_id,
                     )?.name
                   : null;
+
+              const canEditThisMember =
+                canManageRoles && !isSuper && !isSelf;
 
               return (
                 <ListItem
@@ -414,21 +461,74 @@ export const TeamDialog = observer(
                     },
                   }}
                   secondaryAction={
-                    !isSuper && (
-                      <IconButton
-                        edge="end"
-                        size="small"
-                        onClick={() =>
-                          meterStore.removeMember(m.id)
-                        }
+                    canEditThisMember && (
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 0.5,
+                        }}
                       >
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
+                        <Tooltip
+                          title={
+                            m.role === "owner"
+                              ? "Сделать сотрудником"
+                              : "Назначить администратором"
+                          }
+                        >
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            disabled={
+                              updatingMemberId === m.id
+                            }
+                            onClick={() =>
+                              handleToggleRole(m.id, m.role)
+                            }
+                          >
+                            <SwapHorizIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+
+                        <Tooltip title="Удалить из организации">
+                          <IconButton
+                            edge="end"
+                            size="small"
+                            color="error"
+                            disabled={
+                              updatingMemberId === m.id
+                            }
+                            onClick={() =>
+                              meterStore.removeMember(m.id)
+                            }
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
                     )
                   }
                 >
                   <ListItemText
-                    primary={m.invited_email}
+                    primary={
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1,
+                        }}
+                      >
+                        <span>{m.invited_email}</span>
+                        {isSelf && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                          >
+                            (Вы)
+                          </Typography>
+                        )}
+                      </Box>
+                    }
                     secondary={[
                       memberOrgName,
                       isSuper
@@ -457,10 +557,11 @@ export const TeamDialog = observer(
                           : "Сотрудник"
                     }
                     sx={{
-                      mr:
-                        !isSuper && m.role !== "owner"
-                          ? 1
-                          : 0,
+                      mr: canEditThisMember ? 6 : 0,
+                      "@media (max-width: 768px)": {
+                        mr: 0,
+                        alignSelf: "flex-start",
+                      },
                     }}
                   />
                 </ListItem>

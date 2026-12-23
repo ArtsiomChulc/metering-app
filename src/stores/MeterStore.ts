@@ -10,6 +10,7 @@ import type {
   ReplaceMeterPayload,
   Organization,
   SnackbarNotification,
+  Reading,
 } from "../types/meters";
 
 export class MeterStore {
@@ -619,6 +620,25 @@ export class MeterStore {
     );
   }
 
+  async fetchMeterHistory(
+    meterId: string,
+    year: number,
+  ): Promise<Reading[]> {
+    const startDate = `${year}-01-01`;
+    const endDate = `${year}-12-31`;
+
+    const { data, error } = await supabase
+      .from("readings")
+      .select("*")
+      .eq("meter_id", meterId)
+      .gte("period_month", startDate)
+      .lte("period_month", endDate)
+      .order("period_month", { ascending: true });
+
+    if (error) throw error;
+    return (data ?? []) as Reading[];
+  }
+
   async deleteMeter(meterId: string) {
     const { error } = await supabase
       .from("meters")
@@ -698,5 +718,24 @@ export class MeterStore {
 
   closeNotification() {
     this.notification.open = false;
+  }
+
+  async updateMemberRole(
+    memberId: string,
+    newRole: "owner" | "member",
+  ) {
+    const { error } = await supabase
+      .from("organization_members")
+      .update({ role: newRole })
+      .eq("id", memberId);
+
+    if (error) throw error;
+
+    await this.fetchMembers();
+    this.showNotification(
+      newRole === "owner"
+        ? "Назначены права администратора"
+        : "Роль изменена на «Сотрудник»",
+    );
   }
 }

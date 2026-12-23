@@ -12,7 +12,9 @@ import {
   Tooltip,
   Popover,
   Button,
+  useMediaQuery,
 } from "@mui/material";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import EditIcon from "@mui/icons-material/Edit";
 import BoltIcon from "@mui/icons-material/Bolt";
@@ -75,6 +77,7 @@ interface MeterRowProps {
     defaultPrev: number,
   ) => void;
   onEditClick: (meter: Meter) => void;
+  onHistoryClick?: (meter: Meter) => void;
 }
 
 export const MeterRow = observer(
@@ -84,6 +87,7 @@ export const MeterRow = observer(
     onDraftChange,
     onReplaceClick,
     onEditClick,
+    onHistoryClick,
   }: MeterRowProps) => {
     const [confirmState, setConfirmState] = useState<{
       anchorEl: HTMLButtonElement;
@@ -96,6 +100,11 @@ export const MeterRow = observer(
     const currentReading = meter.readings.find(
       (r) => r.period_month === currentMonth,
     );
+
+    const isMobile = useMediaQuery("(max-width:768px)");
+    const canViewHistory =
+      !isMobile &&
+      (isSuperAdmin || currentUserRole === "owner");
 
     const isLockedForMember =
       !isSuperAdmin &&
@@ -132,20 +141,43 @@ export const MeterRow = observer(
       <TableRow hover>
         <TableCell>
           <Box
+            onClick={() =>
+              canViewHistory && onHistoryClick?.(meter)
+            }
             sx={{
-              display: "flex",
+              display: "inline-flex",
               alignItems: "center",
               gap: 1,
-              flexWrap: "wrap",
+              flexWrap: "nowrap",
+              cursor: canViewHistory
+                ? "pointer"
+                : "default",
+              "&:hover .meter-title": canViewHistory
+                ? {
+                    color: "primary.main",
+                    textDecoration: "underline",
+                  }
+                : undefined,
             }}
           >
             {meta.icon}
             <Typography
               variant="body2"
-              sx={{ fontWeight: 600 }}
+              sx={{
+                fontWeight: 600,
+              }}
+              className="meter-title"
             >
               {meta.title}
             </Typography>
+            {canViewHistory && (
+              <Tooltip title="Посмотреть историю показаний за год">
+                <TimelineIcon
+                  fontSize="small"
+                  color="action"
+                />
+              </Tooltip>
+            )}
 
             {meter.multiplier > 1 && (
               <Chip

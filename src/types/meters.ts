@@ -43,7 +43,7 @@ export interface OrgMember {
   organization_id: string;
   user_id: string | null;
   invited_email: string;
-  role: "owner" | "member" | "super_admin";
+  role: "owner" | "member";
 }
 
 export interface Reading {

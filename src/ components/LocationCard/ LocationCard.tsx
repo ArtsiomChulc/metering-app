@@ -41,6 +41,7 @@ import { useStores } from "../../stores/RootStore";
 import { MeterRow, type DraftReading } from "./MeterRow";
 import { AddMeterDialog } from "../Modals/AddMeterDialog";
 import { ReplaceMeterDialog } from "../Modals/ReplaceMeterDialog";
+import { MeterHistoryDialog } from "../Modals/MeterHistoryDialog";
 import { EditMeterDialog } from "../Modals/EditMeterDialog";
 import { EditLocationDialog } from "../Modals/EditLocationDialog";
 
@@ -68,6 +69,8 @@ export const LocationCard = observer(
     const [deleteLocOpen, setDeleteLocOpen] =
       useState(false);
     const [deletingLoc, setDeletingLoc] = useState(false);
+    const [historyTarget, setHistoryTarget] =
+      useState<Meter | null>(null);
 
     const handleDeleteLocation = async () => {
       setDeletingLoc(true);
@@ -418,6 +421,9 @@ export const LocationCard = observer(
                         onEditClick={(m) =>
                           setEditTarget(m)
                         }
+                        onHistoryClick={(m) =>
+                          setHistoryTarget(m)
+                        }
                       />
                     ))}
                   </TableBody>
@@ -583,6 +589,14 @@ export const LocationCard = observer(
             open={Boolean(editTarget)}
             meter={editTarget}
             onClose={() => setEditTarget(null)}
+          />
+        )}
+
+        {historyTarget && (
+          <MeterHistoryDialog
+            open={Boolean(historyTarget)}
+            meter={historyTarget}
+            onClose={() => setHistoryTarget(null)}
           />
         )}
       </Card>
