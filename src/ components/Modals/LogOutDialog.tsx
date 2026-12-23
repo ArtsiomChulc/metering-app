@@ -39,7 +39,7 @@ export const LogOutDialog = ({
       open={open}
       onClose={onClose}
       fullWidth
-      maxWidth="lg"
+      maxWidth="sm"
       keepMounted
       aria-describedby="alert-dialog-logout"
       role="alertdialog"
@@ -55,8 +55,14 @@ export const LogOutDialog = ({
           Подтвердите действие
         </DialogContentText>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Отмена</Button>
+      <DialogActions
+        sx={{
+          gap: "24px",
+        }}
+      >
+        <Button onClick={onClose} variant={"outlined"}>
+          Отмена
+        </Button>
         <Button
           type="submit"
           variant="contained"
