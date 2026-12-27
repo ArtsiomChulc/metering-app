@@ -15,15 +15,19 @@ import {
 import ElectricMeterIcon from "@mui/icons-material/ElectricMeter";
 import { useStores } from "../../stores/RootStore";
 
+type AuthMode = "login" | "invited" | "new_org";
+
 export const LoginForm = observer(() => {
   const { authStore } = useStores();
-  const [mode, setMode] = useState<"login" | "register">(
-    "login",
-  );
+  const [mode, setMode] = useState<AuthMode>("login");
+
+  const [organizationName, setOrganizationName] =
+    useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] =
     useState("");
+
   const [localError, setLocalError] = useState<
     string | null
   >(null);
@@ -31,7 +35,7 @@ export const LoginForm = observer(() => {
 
   const handleModeChange = (
     _: React.SyntheticEvent,
-    newMode: "login" | "register",
+    newMode: AuthMode,
   ) => {
     setMode(newMode);
     setLocalError(null);
@@ -42,7 +46,7 @@ export const LoginForm = observer(() => {
     e.preventDefault();
     setLocalError(null);
 
-    if (mode === "register") {
+    if (mode !== "login") {
       if (password.length < 6) {
         setLocalError(
           "Пароль должен содержать минимум 6 символов",
@@ -59,8 +63,17 @@ export const LoginForm = observer(() => {
     try {
       if (mode === "login") {
         await authStore.signIn(email, password);
+      } else if (mode === "invited") {
+        await authStore.activateInvitedUser(
+          email,
+          password,
+        );
       } else {
-        await authStore.signUp(email, password);
+        await authStore.registerNewOrganization(
+          email,
+          password,
+          organizationName,
+        );
       }
     } finally {
       setSubmitting(false);
@@ -77,6 +90,7 @@ export const LoginForm = observer(() => {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          py: 3,
         }}
       >
         <Paper
@@ -115,11 +129,63 @@ export const LoginForm = observer(() => {
               borderColor: "divider",
             }}
           >
-            <Tab label="Вход" value="login" />
-            <Tab label="Регистрация" value="register" />
+            <Tab
+              label="Вход"
+              value="login"
+              sx={{ fontSize: 12, px: 1 }}
+            />
+            <Tab
+              label="По приглашению"
+              value="invited"
+              sx={{ fontSize: 12, px: 1 }}
+            />
+            <Tab
+              label="Новая организация"
+              value="new_org"
+              sx={{ fontSize: 12, px: 1 }}
+            />
           </Tabs>
 
+          {mode === "invited" && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ mb: 1, display: "block" }}
+            >
+              Если администратор добавил ваш email в
+              организацию, введите его ниже и задайте пароль
+              для входа.
+            </Typography>
+          )}
+
+          {mode === "new_org" && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ mb: 1, display: "block" }}
+            >
+              Создание новой организации. Вы станете её
+              администратором и сможете приглашать
+              сотрудников.
+            </Typography>
+          )}
+
           <form onSubmit={handleSubmit}>
+            {mode === "new_org" && (
+              <TextField
+                label="Название организации"
+                placeholder="Например: ООО «ТоргСервис»"
+                type="text"
+                fullWidth
+                required
+                margin="normal"
+                value={organizationName}
+                onChange={(e) =>
+                  setOrganizationName(e.target.value)
+                }
+              />
+            )}
+
             <TextField
               label="Email"
               type="email"
@@ -129,8 +195,13 @@ export const LoginForm = observer(() => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
+
             <TextField
-              label="Пароль"
+              label={
+                mode === "login"
+                  ? "Пароль"
+                  : "Придумайте пароль"
+              }
               type="password"
               fullWidth
               required
@@ -139,7 +210,7 @@ export const LoginForm = observer(() => {
               onChange={(e) => setPassword(e.target.value)}
             />
 
-            {mode === "register" && (
+            {mode !== "login" && (
               <TextField
                 label="Повторите пароль"
                 type="password"
@@ -177,7 +248,9 @@ export const LoginForm = observer(() => {
                 ? "Подождите..."
                 : mode === "login"
                   ? "Войти"
-                  : "Зарегистрироваться"}
+                  : mode === "invited"
+                    ? "Активировать доступ"
+                    : "Создать организацию"}
             </Button>
           </form>
         </Paper>

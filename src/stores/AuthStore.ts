@@ -37,7 +37,7 @@ export class AuthStore {
     this.clearMessages();
     const { error } =
       await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
     if (error) {
@@ -48,11 +48,35 @@ export class AuthStore {
     }
   }
 
-  async signUp(email: string, password: string) {
+  async activateInvitedUser(
+    email: string,
+    password: string,
+  ) {
     this.clearMessages();
+    const cleanEmail = email.trim().toLowerCase();
+
+    // Проверяем, есть ли активное приглашение для этого email
+    const { data: isInvited, error: rpcError } =
+      await supabase.rpc("check_email_invited", {
+        target_email: cleanEmail,
+      });
+
+    if (rpcError || !isInvited) {
+      runInAction(() => {
+        this.error =
+          "Для этого email нет активного приглашения. Обратитесь к администратору вашей организации или войдите, если уже задавали пароль.";
+      });
+      throw new Error("Not invited");
+    }
+
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: cleanEmail,
       password,
+      options: {
+        data: {
+          registration_type: "invited",
+        },
+      },
     });
 
     if (error) {
@@ -62,11 +86,52 @@ export class AuthStore {
       throw error;
     }
 
-    // Если включено подтверждение почты, session будет null до перехода по ссылке из письма
     if (!data.session) {
       runInAction(() => {
         this.infoMessage =
-          "Регистрация почти завершена! Проверьте почту и перейдите по ссылке для подтверждения.";
+          "Доступ активирован! Проверьте почту и перейдите по ссылке для подтверждения.";
+      });
+    }
+  }
+
+  async registerNewOrganization(
+    email: string,
+    password: string,
+    organizationName: string,
+  ) {
+    this.clearMessages();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanOrg = organizationName.trim();
+
+    if (!cleanOrg) {
+      runInAction(() => {
+        this.error = "Введите название организации";
+      });
+      throw new Error("Organization name is required");
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        data: {
+          registration_type: "new_org",
+          organization_name: cleanOrg,
+        },
+      },
+    });
+
+    if (error) {
+      runInAction(() => {
+        this.error = error.message;
+      });
+      throw error;
+    }
+
+    if (!data.session) {
+      runInAction(() => {
+        this.infoMessage =
+          "Организация создана! Проверьте почту и подтвердите email для входа.";
       });
     }
   }
