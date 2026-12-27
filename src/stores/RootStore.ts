@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 import { makeAutoObservable, reaction } from "mobx";
 import { AuthStore } from "./AuthStore";
 import { MeterStore } from "./MeterStore";
+import { supabase } from "../lib/supabase.ts";
 
 export class RootStore {
   authStore: AuthStore;
@@ -15,8 +16,9 @@ export class RootStore {
 
     reaction(
       () => this.authStore.session,
-      (session) => {
+      async (session) => {
         if (session) {
+          await supabase.rpc("claim_pending_invitations");
           this.meterStore.fetchLocations();
           this.meterStore.fetchOrganizations();
           this.meterStore.fetchMembers();
