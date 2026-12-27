@@ -7,10 +7,9 @@ import {
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 
 export const ScrollToTop = () => {
-  // Срабатывает, когда прокрутка вниз превышает 300px
   const trigger = useScrollTrigger({
     disableHysteresis: true,
-    threshold: 300,
+    threshold: 600,
   });
 
   const handleClick = () => {
