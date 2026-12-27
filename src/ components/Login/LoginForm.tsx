@@ -1,4 +1,3 @@
-// src/components/Login/LoginForm.tsx
 import React, { useState } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -11,8 +10,14 @@ import {
   Alert,
   Tabs,
   Tab,
+  InputAdornment,
+  IconButton,
 } from "@mui/material";
 import ElectricMeterIcon from "@mui/icons-material/ElectricMeter";
+import {
+  Visibility,
+  VisibilityOff,
+} from "@mui/icons-material";
 import { useStores } from "../../stores/RootStore";
 
 type AuthMode = "login" | "invited" | "new_org";
@@ -32,6 +37,9 @@ export const LoginForm = observer(() => {
     string | null
   >(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConfirm, setShowPasswordConfirm] =
+    useState(false);
 
   const handleModeChange = (
     _: React.SyntheticEvent,
@@ -41,6 +49,11 @@ export const LoginForm = observer(() => {
     setLocalError(null);
     authStore.clearMessages();
   };
+
+  const handleClickShowPassword = () =>
+    setShowPassword((prev) => !prev);
+  const handleClickShowPasswordConfirm = () =>
+    setShowPasswordConfirm((prev) => !prev);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,17 +145,17 @@ export const LoginForm = observer(() => {
             <Tab
               label="Вход"
               value="login"
-              sx={{ fontSize: 12, px: 1 }}
+              sx={{ fontSize: 10, px: 0.5 }}
             />
             <Tab
               label="По приглашению"
               value="invited"
-              sx={{ fontSize: 12, px: 1 }}
+              sx={{ fontSize: 10, px: 0.5 }}
             />
             <Tab
               label="Новая организация"
               value="new_org"
-              sx={{ fontSize: 12, px: 1 }}
+              sx={{ fontSize: 10, px: 0.5 }}
             />
           </Tabs>
 
@@ -202,21 +215,69 @@ export const LoginForm = observer(() => {
                   ? "Пароль"
                   : "Придумайте пароль"
               }
-              type="password"
+              type={showPassword ? "text" : "password"}
               fullWidth
               required
               margin="normal"
               value={password}
+              slotProps={{
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label="переключить видимость пароля"
+                        onClick={handleClickShowPassword}
+                        onMouseDown={(e) =>
+                          e.preventDefault()
+                        }
+                        edge="end"
+                      >
+                        {showPassword ? (
+                          <VisibilityOff />
+                        ) : (
+                          <Visibility />
+                        )}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }}
               onChange={(e) => setPassword(e.target.value)}
             />
 
             {mode !== "login" && (
               <TextField
                 label="Повторите пароль"
-                type="password"
+                type={
+                  showPasswordConfirm ? "text" : "password"
+                }
                 fullWidth
                 required
                 margin="normal"
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label="переключить видимость пароля"
+                          onClick={
+                            handleClickShowPasswordConfirm
+                          }
+                          onMouseDown={(e) =>
+                            e.preventDefault()
+                          }
+                          edge="end"
+                        >
+                          {showPassword ? (
+                            <VisibilityOff />
+                          ) : (
+                            <Visibility />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
                 value={confirmPassword}
                 onChange={(e) =>
                   setConfirmPassword(e.target.value)
