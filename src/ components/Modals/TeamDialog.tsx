@@ -28,6 +28,8 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
+import { DialogContentText } from "@mui/material";
+import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 import { useStores } from "../../stores/RootStore";
 
 interface Props {
@@ -45,6 +47,9 @@ export const TeamDialog = observer(
     } = useStores();
     const [email, setEmail] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const [deleteOrgOpen, setDeleteOrgOpen] =
+      useState(false);
+    const [deletingOrg, setDeletingOrg] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     // Текущая активная организация (выбранная в фильтре или своя)
@@ -134,6 +139,23 @@ export const TeamDialog = observer(
       }
     };
 
+    const handleConfirmDeleteOrg = async () => {
+      if (!activeOrgId) return;
+      setDeletingOrg(true);
+      setError(null);
+      try {
+        await meterStore.deleteOrganization(activeOrgId);
+        setDeleteOrgOpen(false);
+        onClose();
+      } catch {
+        setError(
+          "Не удалось удалить организацию (недостаточно прав)",
+        );
+      } finally {
+        setDeletingOrg(false);
+      }
+    };
+
     return (
       <Dialog
         open={open}
@@ -196,7 +218,7 @@ export const TeamDialog = observer(
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: 1,
+                    gap: 3,
                   }}
                 >
                   <Typography
@@ -208,15 +230,28 @@ export const TeamDialog = observer(
                     {activeOrg.name}
                   </Typography>
                   <IconButton
-                    size="small"
+                    size="medium"
                     onClick={() => {
                       setOrgNameDraft(activeOrg.name);
                       setIsEditingName(true);
                     }}
                     title="Переименовать организацию"
                   >
-                    <EditIcon fontSize="small" />
+                    <EditIcon fontSize="medium" />
                   </IconButton>
+                  {isSuperAdmin && (
+                    <IconButton
+                      size="medium"
+                      color="error"
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        setDeleteOrgOpen(true);
+                      }}
+                      title="Удалить организацию"
+                    >
+                      <DeleteForeverIcon fontSize="medium" />
+                    </IconButton>
+                  )}
                 </Box>
               )}
               <Divider sx={{ mt: 1.5 }} />
@@ -579,6 +614,47 @@ export const TeamDialog = observer(
         <DialogActions>
           <Button onClick={onClose}>Закрыть</Button>
         </DialogActions>
+
+        <Dialog
+          open={deleteOrgOpen}
+          onClose={() =>
+            !deletingOrg && setDeleteOrgOpen(false)
+          }
+          maxWidth="xs"
+          fullWidth
+        >
+          <DialogTitle color={"textSecondary"}>
+            Удалить организацию?
+          </DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Вы действительно хотите удалить организацию{" "}
+              <strong>{activeOrg?.name}</strong>? Все её
+              торговые объекты, счётчики, история показаний
+              и привязки сотрудников будут удалены
+              безвозвратно.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              autoFocus
+              onClick={() => setDeleteOrgOpen(false)}
+              disabled={deletingOrg}
+            >
+              Отмена
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={handleConfirmDeleteOrg}
+              disabled={deletingOrg}
+            >
+              {deletingOrg
+                ? "Удаление..."
+                : "Удалить организацию"}
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Dialog>
     );
   },

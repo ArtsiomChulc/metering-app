@@ -738,4 +738,39 @@ export class MeterStore {
         : "Роль изменена на «Сотрудник»",
     );
   }
+
+  async deleteOrganization(organizationId: string) {
+    const orgName =
+      this.organizations.find(
+        (o) => o.id === organizationId,
+      )?.name ?? "";
+
+    const { error } = await supabase
+      .from("organizations")
+      .delete()
+      .eq("id", organizationId);
+
+    if (error) throw error;
+
+    // Если в фильтре была выбрана удаляемая организация — сбрасываем на 'all'
+    if (this.selectedOrgFilter === organizationId) {
+      this.selectedOrgFilter = "all";
+    }
+    if (this.currentOrgId === organizationId) {
+      this.currentOrgId = null;
+    }
+
+    await Promise.all([
+      this.fetchOrganizations(),
+      this.fetchLocations(),
+      this.fetchMembers(),
+    ]);
+
+    this.showNotification(
+      orgName
+        ? `Организация «${orgName}» удалена`
+        : "Организация удалена",
+      "info",
+    );
+  }
 }
