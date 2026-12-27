@@ -543,7 +543,7 @@ export const LocationCard = observer(
           maxWidth="xs"
           fullWidth
         >
-          <DialogTitle>
+          <DialogTitle color={"textSecondary"}>
             Удалить торговый объект?
           </DialogTitle>
           <DialogContent>
