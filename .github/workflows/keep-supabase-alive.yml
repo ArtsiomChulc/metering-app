@@ -1,0 +1,26 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Запуск каждые 3 дня в 09:00 UTC (12:00 по Минску)
+    - cron: '0 9 */3 * *'
+  # Позволяет запустить скрипт вручную для проверки
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/")
+          
+          echo "HTTP Status: $STATUS"
+          if [ "$STATUS" -ge 400 ]; then
+            echo "Ошибка при пинге Supabase"
+            exit 1
+          fi
+
