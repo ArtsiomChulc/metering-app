@@ -27,6 +27,8 @@ import {
   ListItemIcon,
   Tooltip,
 } from "@mui/material";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { LocationSpecsDialog } from "../Modals/LocationSpecsDialog";
 import AddIcon from "@mui/icons-material/Add";
 import SaveIcon from "@mui/icons-material/Save";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
@@ -71,6 +73,7 @@ export const LocationCard = observer(
     const [deletingLoc, setDeletingLoc] = useState(false);
     const [historyTarget, setHistoryTarget] =
       useState<Meter | null>(null);
+    const [specsOpen, setSpecsOpen] = useState(false);
 
     const handleDeleteLocation = async () => {
       setDeletingLoc(true);
@@ -227,14 +230,34 @@ export const LocationCard = observer(
                 flexWrap: "wrap",
               }}
             >
-              <Typography
-                variant="h6"
+              <Box
                 sx={{
-                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
                 }}
               >
-                {location.name}
-              </Typography>
+                <Tooltip title="Технические характеристики объекта">
+                  <IconButton
+                    size="medium"
+                    color="primary"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      setSpecsOpen(true);
+                    }}
+                  >
+                    <InfoOutlinedIcon />
+                  </IconButton>
+                </Tooltip>
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 600,
+                  }}
+                >
+                  {location.name}
+                </Typography>
+              </Box>
               {isSuperAdmin &&
                 location.organizations?.name && (
                   <Chip
@@ -256,6 +279,9 @@ export const LocationCard = observer(
                   variant={
                     isComplete ? "filled" : "outlined"
                   }
+                  sx={{
+                    mb: 0.5,
+                  }}
                 />
               )}
               {hasChanges && (
@@ -264,6 +290,9 @@ export const LocationCard = observer(
                   size="small"
                   color="primary"
                   variant="outlined"
+                  sx={{
+                    mb: 0.5,
+                  }}
                 />
               )}
             </Box>
@@ -276,6 +305,7 @@ export const LocationCard = observer(
                 flexWrap: "wrap",
                 gap: 1.5,
                 mt: 0.5,
+                mb: 1,
               }}
             >
               <LocationOnIcon
@@ -599,6 +629,11 @@ export const LocationCard = observer(
             onClose={() => setHistoryTarget(null)}
           />
         )}
+        <LocationSpecsDialog
+          open={specsOpen}
+          location={location}
+          onClose={() => setSpecsOpen(false)}
+        />
       </Card>
     );
   },

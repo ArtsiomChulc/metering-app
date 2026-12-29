@@ -11,6 +11,7 @@ import type {
   Organization,
   SnackbarNotification,
   Reading,
+  HeatingType,
 } from "../types/meters";
 
 export class MeterStore {
@@ -151,9 +152,16 @@ export class MeterStore {
       .select(
         `
         id,
+        organization_id,
         name,
         address,
-        organization_id,
+        allowed_power_kw,
+        heating_type,
+        boiler_model,
+        has_water,
+        has_sewage,
+        hall_lamps_info,
+        ceiling_type,
         organizations ( name ),
         meters (
           id,
@@ -736,6 +744,42 @@ export class MeterStore {
       newRole === "owner"
         ? "Назначены права администратора"
         : "Роль изменена на «Сотрудник»",
+    );
+  }
+
+  async updateLocationSpecs(
+    locationId: string,
+    specs: {
+      allowed_power_kw: number | null;
+      heating_type: HeatingType | null;
+      boiler_model: string | null;
+      has_water: boolean;
+      has_sewage: boolean;
+      hall_lamps_info: string | null;
+      ceiling_type: string | null;
+    },
+  ) {
+    const { error } = await supabase
+      .from("locations")
+      .update({
+        allowed_power_kw: specs.allowed_power_kw,
+        heating_type: specs.heating_type,
+        boiler_model:
+          specs.heating_type === "solid_fuel"
+            ? specs.boiler_model?.trim() || null
+            : null,
+        has_water: specs.has_water,
+        has_sewage: specs.has_sewage,
+        ceiling_type: specs.ceiling_type?.trim() || null,
+        hall_lamps_info:
+          specs.hall_lamps_info?.trim() || null,
+      })
+      .eq("id", locationId);
+
+    if (error) throw error;
+    await this.fetchLocations();
+    this.showNotification(
+      "Технические данные объекта сохранены",
     );
   }
 

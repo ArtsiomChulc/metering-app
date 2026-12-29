@@ -25,6 +25,13 @@ export interface LocationItem {
   name: string;
   address: string;
   organizations?: { name: string } | null;
+  allowed_power_kw: number | null;
+  heating_type: HeatingType | null;
+  boiler_model: string | null;
+  has_water: boolean;
+  has_sewage: boolean;
+  hall_lamps_info: string | null;
+  ceiling_type: string | null;
   meters: Meter[];
 }
 
@@ -70,3 +77,21 @@ export interface SnackbarNotification {
   message: string;
   severity: "success" | "error" | "info";
 }
+
+export type HeatingType =
+  "central" | "solid_fuel" | "electric";
+
+export const CEILING_SUGGESTIONS = [
+  "Армстронг (подвесной)",
+  "Грильято",
+  "Гипсокартон",
+  "Натяжной",
+  "Бетон / окраска",
+  "Реечный / металлический",
+];
+
+export const HEATING_LABELS: Record<HeatingType, string> = {
+  central: "Центральное",
+  solid_fuel: "Твердотопливный котёл",
+  electric: "Электроотопление",
+};
