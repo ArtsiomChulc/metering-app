@@ -26,7 +26,7 @@ export class MeterStore {
   currentOrgId: string | null = null;
   selectedMonth: string =
     new Date().toISOString().slice(0, 7) + "-01"; // 'YYYY-MM-01'
-  isLoading = false;
+  isLoading = true;
   notification: SnackbarNotification = {
     open: false,
     message: "",

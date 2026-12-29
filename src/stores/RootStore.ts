@@ -18,6 +18,7 @@ export class RootStore {
       () => this.authStore.session,
       async (session) => {
         if (session) {
+          this.meterStore.isLoading = true;
           await supabase.rpc("claim_pending_invitations");
           this.meterStore.fetchLocations();
           this.meterStore.fetchOrganizations();
@@ -26,6 +27,7 @@ export class RootStore {
           this.meterStore.locations = [];
           this.meterStore.members = [];
           this.meterStore.currentOrgId = null;
+          this.meterStore.isLoading = false;
         }
       },
       { fireImmediately: true },
