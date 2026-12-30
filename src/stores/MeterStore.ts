@@ -162,6 +162,9 @@ export class MeterStore {
         has_sewage,
         hall_lamps_info,
         ceiling_type,
+        amount_inputs,
+        input_breaker_1,
+        input_breaker_2,
         organizations ( name ),
         meters (
           id,
@@ -756,6 +759,9 @@ export class MeterStore {
       has_water: boolean;
       has_sewage: boolean;
       hall_lamps_info: string | null;
+      amount_inputs: number | null;
+      input_breaker_1: string | null;
+      input_breaker_2: string | null;
       ceiling_type: string | null;
     },
   ) {
@@ -771,6 +777,13 @@ export class MeterStore {
         has_water: specs.has_water,
         has_sewage: specs.has_sewage,
         ceiling_type: specs.ceiling_type?.trim() || null,
+        amount_inputs: specs.amount_inputs,
+        input_breaker_1:
+          specs.input_breaker_1?.trim() || null,
+        input_breaker_2:
+          specs.amount_inputs === 2
+            ? specs.input_breaker_2?.trim() || null
+            : null,
         hall_lamps_info:
           specs.hall_lamps_info?.trim() || null,
       })

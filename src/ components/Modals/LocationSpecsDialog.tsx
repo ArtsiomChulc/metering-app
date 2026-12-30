@@ -61,6 +61,10 @@ export const LocationSpecsDialog = observer(
     const [hallLamps, setHallLamps] = useState<string>("");
     const [ceilingType, setCeilingType] =
       useState<string>("");
+    const [amountInputs, setAmountInputs] =
+      useState<number>(1);
+    const [breaker1, setBreaker1] = useState<string>("");
+    const [breaker2, setBreaker2] = useState<string>("");
 
     useEffect(() => {
       if (!open) return;
@@ -77,6 +81,9 @@ export const LocationSpecsDialog = observer(
       setHasSewage(Boolean(location.has_sewage));
       setHallLamps(location.hall_lamps_info ?? "");
       setCeilingType(location.ceiling_type ?? "");
+      setAmountInputs(location.amount_inputs || 1);
+      setBreaker1(location.input_breaker_1 ?? "");
+      setBreaker2(location.input_breaker_2 ?? "");
     }, [open, location]);
 
     const handleSave = async (e: React.FormEvent) => {
@@ -94,6 +101,10 @@ export const LocationSpecsDialog = observer(
           has_water: hasWater,
           has_sewage: hasSewage,
           hall_lamps_info: hallLamps,
+          amount_inputs: amountInputs,
+          input_breaker_1: breaker1,
+          input_breaker_2:
+            amountInputs === 2 ? breaker2 : null,
           ceiling_type: ceilingType,
         });
         setIsEditing(false);
@@ -144,6 +155,56 @@ export const LocationSpecsDialog = observer(
                   htmlInput: { step: "0.01", min: "0" },
                 }}
               />
+
+              <TextField
+                select
+                label="Количество вводов"
+                value={amountInputs}
+                onChange={(e) =>
+                  setAmountInputs(Number(e.target.value))
+                }
+                fullWidth
+              >
+                <MenuItem value={1}>1</MenuItem>
+                <MenuItem value={2}>2</MenuItem>
+              </TextField>
+
+              <Box
+                sx={{
+                  display: "flex",
+                  gap: 2,
+                  flexDirection: {
+                    xs: "column",
+                    sm: "row",
+                  },
+                }}
+              >
+                <TextField
+                  label={
+                    amountInputs === 2
+                      ? "Номинал вводного автомата №1"
+                      : "Номинал вводного автомата"
+                  }
+                  placeholder="Например: 63 А (3P)"
+                  fullWidth
+                  value={breaker1}
+                  onChange={(e) =>
+                    setBreaker1(e.target.value)
+                  }
+                />
+
+                {amountInputs === 2 && (
+                  <TextField
+                    label="Номинал вводного автомата №2"
+                    placeholder="Например: 63 А (3P)"
+                    fullWidth
+                    value={breaker2}
+                    onChange={(e) =>
+                      setBreaker2(e.target.value)
+                    }
+                  />
+                )}
+              </Box>
 
               <TextField
                 select
@@ -326,6 +387,54 @@ export const LocationSpecsDialog = observer(
                           : "Не указано"}
                       </TableCell>
                     </TableRow>
+
+                    <TableRow>
+                      <TableCell
+                        sx={{
+                          fontWeight: 600,
+                          bgcolor: "grey.50",
+                        }}
+                      >
+                        Количество вводов
+                      </TableCell>
+                      <TableCell>
+                        {location.amount_inputs || 1}
+                      </TableCell>
+                    </TableRow>
+
+                    <TableRow>
+                      <TableCell
+                        sx={{
+                          fontWeight: 600,
+                          bgcolor: "grey.50",
+                        }}
+                      >
+                        {location.amount_inputs === 2
+                          ? "Вводной автомат №1"
+                          : "Вводной автомат"}
+                      </TableCell>
+                      <TableCell>
+                        {location.input_breaker_1 ||
+                          "Не указан"}
+                      </TableCell>
+                    </TableRow>
+
+                    {location.amount_inputs === 2 && (
+                      <TableRow>
+                        <TableCell
+                          sx={{
+                            fontWeight: 600,
+                            bgcolor: "grey.50",
+                          }}
+                        >
+                          Вводной автомат №2
+                        </TableCell>
+                        <TableCell>
+                          {location.input_breaker_2 ||
+                            "Не указан"}
+                        </TableCell>
+                      </TableRow>
+                    )}
 
                     <TableRow>
                       <TableCell

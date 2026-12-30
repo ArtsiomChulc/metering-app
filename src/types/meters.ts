@@ -32,6 +32,9 @@ export interface LocationItem {
   has_sewage: boolean;
   hall_lamps_info: string | null;
   ceiling_type: string | null;
+  amount_inputs: number | null;
+  input_breaker_1: string | null;
+  input_breaker_2: string | null;
   meters: Meter[];
 }
 
